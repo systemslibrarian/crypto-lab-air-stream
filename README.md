@@ -10,6 +10,8 @@ Air Stream is a browser lab for the three deployed 128-bit 3GPP confidentiality 
 2. **The Mechanism** steps through a captured SNOW 3G LFSR/FSM clock, an AES-CTR counter encryption, or a ZUC LFSR/FSM clock.
 3. **Reuse + Evolution** performs a real two-time-pad recovery with any family, then separately maps the 256-bit successor names without claiming KAT verification.
 
+The 256-bit panel lists the Release 20 identifiers from [TS 35.240 (SNOW 5G)](https://portal.3gpp.org/desktopmodules/Specifications/SpecificationDetails.aspx?specificationId=4220), [TS 35.243 (AES-256)](https://portal.3gpp.org/desktopmodules/Specifications/SpecificationDetails.aspx?specificationId=4221) and [TS 35.246 (ZUC-256)](https://portal.3gpp.org/desktopmodules/Specifications/SpecificationDetails.aspx?specificationId=4224). 3GPP records the Release 18 and 19 editions as withdrawn under SP-260664. The implementation and conformance fixtures in this lab cover the 128-bit confidentiality algorithms.
+
 ## When to Use It
 
 Use this lab to study 3GPP confidentiality input packing, compare three different keystream constructions, or demonstrate why tuple reuse breaks every stream cipher family shown. Do not use it to secure traffic, assess relative algorithm strength, implement a cellular stack, or claim conformance for the 256-bit successor algorithms.

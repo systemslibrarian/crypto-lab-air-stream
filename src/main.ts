@@ -177,14 +177,14 @@ app.innerHTML = `
               <p class="status-chip status-unverified"><i data-lucide="shield-question" aria-hidden="true"></i>NOT KAT-VERIFIED HERE</p>
               <h3 id="forward-title">The 256-bit evolution</h3>
             </div>
-            <p>This panel maps the Release 19 algorithm sets listed by ETSI. It does not generate 256-bit output or test those algorithms for conformance.</p>
+            <p>This panel maps the 3GPP Release 20 algorithm sets. 3GPP withdrew the Release 18 and 19 editions of these specifications under SP-260664. The panel does not generate 256-bit output or test those algorithms for conformance.</p>
           </div>
           <div class="evolution-table" role="table" aria-label="Forward-looking 256-bit family mapping" tabindex="0">
             <div class="evolution-row evolution-head" role="row">
               <span role="columnheader">Family</span><span role="columnheader">Confidentiality</span><span role="columnheader">Integrity</span><span role="columnheader">Combined mode</span>
             </div>
             <div class="evolution-row" role="row">
-              <b role="cell">SNOW family</b><span role="cell">256-NEA4</span><span role="cell">256-NIA4</span><span role="cell">256-NCA4</span>
+              <b role="cell">SNOW 5G</b><span role="cell">256-NEA4</span><span role="cell">256-NIA4</span><span role="cell">256-NCA4</span>
             </div>
             <div class="evolution-row" role="row">
               <b role="cell">AES-256</b><span role="cell">256-NEA5</span><span role="cell">256-NIA5</span><span role="cell">256-NCA5</span>
@@ -199,7 +199,7 @@ app.innerHTML = `
           <p class="illustrative-note"><i data-lucide="alert-triangle" aria-hidden="true"></i><span>Illustrative only. This is the authenticated-encryption interface. The diagram leaves each algorithm’s internal order of operations unspecified.</span></p>
           <details class="depth-note source-note">
             <summary>Source boundary and non-goals</summary>
-            <p>Metadata links: <a href="https://www.etsi.org/deliver/etsi_ts/135200_135299/135240/" target="_blank" rel="noopener">TS 35.240</a>, <a href="https://www.etsi.org/deliver/etsi_ts/135200_135299/135243/" target="_blank" rel="noopener">TS 35.243</a>, and <a href="https://www.etsi.org/deliver/etsi_ts/135200_135299/135246/" target="_blank" rel="noopener">TS 35.246</a>. No full NAS/AS handshake, attach flow, key hierarchy, or relative-strength claim is in scope. This is not production crypto.</p>
+            <p>Metadata links: <a href="https://portal.3gpp.org/desktopmodules/Specifications/SpecificationDetails.aspx?specificationId=4220" target="_blank" rel="noopener">TS 35.240</a>, <a href="https://portal.3gpp.org/desktopmodules/Specifications/SpecificationDetails.aspx?specificationId=4221" target="_blank" rel="noopener">TS 35.243</a>, and <a href="https://portal.3gpp.org/desktopmodules/Specifications/SpecificationDetails.aspx?specificationId=4224" target="_blank" rel="noopener">TS 35.246</a>. No full NAS/AS handshake, attach flow, key hierarchy, or relative-strength claim is in scope. This is not production crypto.</p>
           </details>
         </section>
 
