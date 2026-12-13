@@ -2,13 +2,14 @@
 
 ## What It Is
 
-Air Stream is a browser lab for the three deployed 128-bit 3GPP confidentiality families: 128-EEA1 with SNOW 3G, 128-EEA2 with AES-CTR, and 128-EEA3 with ZUC. It computes each keystream from the same key, COUNT, bearer, direction, and length, then checks each family against published implementors' data. The demo isolates confidentiality generation and keystream reuse; it does not model cellular attachment, key derivation, or a complete NAS/AS protocol. It is not production crypto.
+Air Stream is a browser lab for the three deployed 128-bit 3GPP confidentiality families: 128-EEA1 with SNOW 3G, 128-EEA2 with AES-CTR, and 128-EEA3 with ZUC. It computes each keystream from the same key, COUNT, bearer, direction, and length, then checks each family against published implementors' data. A Python Challenge measures exact plaintext recovery after deliberate tuple reuse. The demo isolates confidentiality generation and keystream reuse; it does not model cellular attachment, key derivation, or a complete NAS/AS protocol. It is not production crypto.
 
 ## Exhibits
 
 1. **The Three Families** runs all three generators from one cellular input tuple and reports their independent known-answer test (KAT) verdicts. Short output prefixes can match even when every algorithm passes its own test.
 2. **The Mechanism** steps through a captured SNOW 3G LFSR/FSM clock, an AES-CTR counter encryption, or a ZUC LFSR/FSM clock.
 3. **Reuse + Evolution** performs a real two-time-pad recovery with any family, then separately maps the 256-bit successor names without claiming KAT verification.
+4. **Challenge** runs a student-written Python recovery against fresh SNOW 3G, AES-EEA2, or ZUC-EEA3 captures and checks the exact 32-byte target.
 
 The 256-bit panel lists the Release 20 identifiers from [TS 35.240 (SNOW 5G)](https://portal.3gpp.org/desktopmodules/Specifications/SpecificationDetails.aspx?specificationId=4220), [TS 35.243 (AES-256)](https://portal.3gpp.org/desktopmodules/Specifications/SpecificationDetails.aspx?specificationId=4221) and [TS 35.246 (ZUC-256)](https://portal.3gpp.org/desktopmodules/Specifications/SpecificationDetails.aspx?specificationId=4224). 3GPP records the Release 18 and 19 editions as withdrawn under SP-260664. The implementation and conformance fixtures in this lab cover the 128-bit confidentiality algorithms.
 
@@ -18,20 +19,43 @@ Use this lab to study 3GPP confidentiality input packing, compare three differen
 
 ## Live Demo
 
-[Open Air Stream](https://systemslibrarian.github.io/crypto-lab-air-stream/) to change the shared cellular tuple, inspect each first internal step, and recover a second plaintext after deliberately reusing the tuple.
+[Open Air Stream](https://systemslibrarian.github.io/crypto-lab-air-stream/) to change the shared cellular tuple, inspect each first internal step, recover a second plaintext after deliberately reusing the tuple, and write the attack in Python.
 
 ## What Can Go Wrong
 
 - Reusing a key, COUNT, bearer, and direction repeats the keystream and exposes the XOR of both plaintexts.
 - Reversing key words or packing COUNT/bearer/direction in the wrong bit order breaks interoperability.
 - Treating the fenced 256-bit panel as verified output would overstate what this repository tests.
-- Passing a KAT proves agreement on that fixture, not production hardening, side-channel resistance, or protocol security.
+- Passing a KAT proves agreement on that fixture, not production hardening, side-channel resistance, constant-time execution, or protocol security. The hand-written SNOW 3G and ZUC code uses secret-indexed tables and has not been side-channel audited.
 
 ## Real-World Usage
 
 The EEA/NEA families are confidentiality algorithms for 3GPP radio and network security profiles. This lab shows only their keystream-generating core. Integrity siblings, negotiation, key hierarchy, replay handling, and deployment policy remain outside its boundary.
 
 ZUC is standardised twice over: as 128-EEA3/128-EIA3 in 3GPP TS 35.221-223, the framing this lab uses throughout, and in China as GM/T 0001-2012, the Zu Chongzhi stream cipher it is named for. The KAT here is the ETSI/SAGE implementors' data; the Chinese standard is cited because it is the same algorithm under the designation a reader may meet it by, not because anything below is derived from it.
+
+## Challenge
+
+Students write `recover(oracle) -> bytes` in Python. Each independent trial
+samples a fresh family, key, COUNT, bearer, direction, known message, and hidden
+32-byte target. One capture returns the family label, public tuple, a known
+plaintext/ciphertext pair, and the target ciphertext; the checker accepts only
+the exact target. The published XOR cancellation program succeeds exactly in
+this deliberately reused-tuple game, while a uniform random return has success
+probability 2^-256.
+
+The downloadable `python/` kit mirrors all three browser paths. It uses
+`cryptography` for AES block encryption and independent Python state machines
+for SNOW 3G and ZUC, with a shared browser/Python fixture and published primitive
+vectors.
+
+## Primary Sources
+
+- **Panes 1–2 and Challenge:** J. Molina-Gil, P. Caballero-Gil, C. Caballero-Gil and Amparo Fúster-Sabater, “Analysis and Implementation of the SNOW 3G Generator Used in 4G/LTE Systems,” *Advances in Intelligent Systems and Computing*, 2014, pp. 499–508 — [doi:10.1007/978-3-319-01854-6_51](https://doi.org/10.1007/978-3-319-01854-6_51).
+- **Pane 1 and Challenge:** M J Dworkin, “Recommendation for Block Cipher Modes of Operation: Methods and Techniques,” NIST Special Publication 800-38A, 2001 — [doi:10.6028/NIST.SP.800-38A](https://doi.org/10.6028/NIST.SP.800-38A).
+- **Panes 1–2 implementation boundary:** Gautham Sekar, “The Stream Cipher Core of the 3GPP Encryption Standard 128-EEA3: Timing Attacks and Countermeasures,” *Lecture Notes in Computer Science*, 2012, pp. 269–288 — [doi:10.1007/978-3-642-34704-7_20](https://doi.org/10.1007/978-3-642-34704-7_20).
+- **Pane 3 successor boundary:** Patrik Ekdahl, Thomas Johansson, Alexander Maximov and Jing Yang, “A new SNOW stream cipher called SNOW-V,” *IACR Transactions on Symmetric Cryptology*, 2019, pp. 1–42 — [doi:10.46586/tosc.v2019.i3.1-42](https://doi.org/10.46586/tosc.v2019.i3.1-42).
+- **Pane 3 successor boundary:** ZUC Design Team, “An Addendum to the ZUC-256 Stream Cipher,” IACR Cryptology ePrint Archive, Report 2021/1439, 2021 — [official source (no DOI)](https://eprint.iacr.org/2021/1439).
 
 ## How to Run Locally
 
@@ -55,9 +79,13 @@ Vite prints the local development URL. All cryptographic operations remain clien
 ```bash
 npm test
 npm run build
+python3 -m pip install cryptography
+python3 -m unittest discover -s python/tests -v
+python3 python/run_game.py python/solutions/recover_reuse.py --trials 20
 npx playwright install chromium
 npm run test:a11y
 npm run test:e2e
+npm run test:mutations
 ```
 
 The production type-check uses the native TypeScript 7 compiler. The ZUC
@@ -65,7 +93,7 @@ package currently declares a TypeScript 5 JavaScript-API peer, so that API stays
 installed side-by-side; `npm run check:typescript` guards both identities and
 strict native-compiler rejection controls without bypassing peer validation.
 
-The KAT fixtures live beside their implementations in `src/snow/snow3g.test.ts`, `src/aes/eea2.test.ts`, and `src/zuc/zuc.test.ts`; sources are identified in the tests and rendered UI. ZUC is additionally cross-checked against `@li0ard/zuc`, AES-CTR against an independent WebCrypto path, and the browser claims suite re-derives AES with Node/OpenSSL. The Playwright gate runs 2 accessibility traversals and 26 claims checks across desktop and mobile projects.
+Twenty-eight Vitest cases plus three native-compiler controls cover the published KATs, family mechanisms, recovery contract, shared fixture and reading data. Five native-Python cases independently reproduce every browser fixture, run the known solution, pin the SNOW/ZUC primitive vectors and exercise fail-closed validation. ZUC is additionally cross-checked against `@li0ard/zuc`, AES-CTR against an independent WebCrypto path, and the browser claims suite re-derives AES with Node/OpenSSL. The production Playwright gate runs 54 checks across desktop, mobile and two full accessibility traversals, including the Challenge lifecycle, named runtime errors, sharing, base-path assets and visible Further reading.
 
 ## Performance
 

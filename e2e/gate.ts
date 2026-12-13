@@ -161,4 +161,16 @@ export async function driveAllStates(page: Page, prefix: string): Promise<void> 
   await page.getByRole('button', { name: 'Generate' }).click()
   await expect(page.locator('#input-error')).toBeVisible()
   await scan(page, `${prefix}: rejected malformed key`)
+
+  await page.goto('./#challenge')
+  await expect(page.locator('#student-code')).toBeVisible()
+  await page.locator('#student-code').fill('def recover(oracle) -> bytes:\n    return bytes(32)\n')
+  await page.locator('#student-trials').fill('10')
+  await page.locator('#student-run').click()
+  await expect(page.locator('#student-state')).toHaveAttribute('data-state', 'complete', { timeout: 180_000 })
+  await scan(page, `${prefix}: Challenge completed result`)
+  await page.locator('#student-code').fill('def recover(oracle) -> bytes:\n    return "wrong"\n')
+  await page.locator('#student-run').click()
+  await expect(page.locator('#student-state')).toHaveAttribute('data-state', 'error', { timeout: 180_000 })
+  await scan(page, `${prefix}: Challenge wrong-type error`)
 }

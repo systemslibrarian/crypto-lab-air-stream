@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "test:a11y": "playwright test --project=a11y",
     "test:e2e": "playwright test --project=claims-chromium --project=claims-mobile",
-    "test:e2e:all": "playwright test"
+    "test:e2e:all": "playwright test",
+    "test:mutations": "node scripts/check-mutations.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
@@ -25,6 +26,7 @@
   },
   "dependencies": {
     "@li0ard/zuc": "^0.1.0",
+    "crypto-lab-hidden-bit": "git+https://github.com/systemslibrarian/crypto-lab-hidden-bit.git#b70969fc88ded0ca8c983a9d1874f720072fbbd8",
     "lucide": "^1.88.0"
   }
 }

@@ -18,12 +18,12 @@ export default defineConfig({
     },
     {
       name: 'claims-chromium',
-      testMatch: /claims\.spec\.ts/,
+      testMatch: /(claims|student-challenge|reading)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'] },
     },
     {
       name: 'claims-mobile',
-      testMatch: /claims\.spec\.ts/,
+      testMatch: /(claims|student-challenge|reading)\.spec\.ts/,
       use: { ...devices['Pixel 5'] },
     },
   ],

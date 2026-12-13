@@ -1,0 +1,25 @@
+{
+  "key": "00112233445566778899aabbccddeeff",
+  "count": 305419896,
+  "bearer": 17,
+  "direction": 1,
+  "known_plaintext": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+  "target_plaintext": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+  "families": {
+    "snow": {
+      "stream": "bd195a9d8809b408041de249a3e9694a63bbd96cd9f338db7f6d7420f5b51bbf",
+      "known_ciphertext": "bd18589e8c0cb20f0c14e842afe4674573aacb7fcde62ecc67746e3be9a805a0",
+      "target_ciphertext": "9d3878beac2c922f2c34c8628fc44765538aeb5fedc60eec47544e1bc9882580"
+    },
+    "aes": {
+      "stream": "3fbb60088653583e7bb31c5016e9360c16a7cd930ca1b2eb0ea471c99f386f3e",
+      "known_ciphertext": "3fba620b82565e3973ba165b1ae4380306b6df8018b4a4fc16bd6bd283257121",
+      "target_ciphertext": "1f9a422ba2767e19539a367b3ac418232696ffa0389484dc369d4bf2a3055101"
+    },
+    "zuc": {
+      "stream": "3bda65466aed821ca5961b417b7e77f7b2eb684cd7366d2b274012674e491591",
+      "known_ciphertext": "3bdb67456ee8841bad9f114a777379f8a2fa7a5fc3237b3c3f59087c52540b8e",
+      "target_ciphertext": "1bfb47654ec8a43b8dbf316a575359d882da5a7fe3035b1c1f79285c72742bae"
+    }
+  }
+}

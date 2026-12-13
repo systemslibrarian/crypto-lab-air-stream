@@ -197,6 +197,14 @@ test('the 256-bit material is visibly fenced and produces no claimed output', as
   await expect(panel).toContainText('Illustrative only')
 })
 
+test('the implementation boundary does not turn KAT agreement into a constant-time claim', async ({ page }) => {
+  const boundary = page.locator('#constant-time-boundary')
+  await expect(boundary).toBeVisible()
+  await expect(boundary).toContainText('Known-answer agreement checks outputs, not timing behavior')
+  await expect(boundary).toContainText('secret-indexed tables')
+  await expect(boundary).toContainText('not been audited or claimed constant-time')
+})
+
 test('the page carries one banner, one heading, a dark pin, and the final scripture footer', async ({ page }) => {
   await expect(page.getByRole('banner')).toHaveCount(1)
   await expect(page.locator('h1')).toHaveCount(1)

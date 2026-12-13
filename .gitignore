@@ -13,6 +13,8 @@ dist-ssr
 *.local
 test-results/
 playwright-report/
+__pycache__/
+*.py[cod]
 
 # Editor directories and files
 .vscode/*

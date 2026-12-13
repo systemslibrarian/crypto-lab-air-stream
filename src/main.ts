@@ -27,6 +27,7 @@ import {
 import type { AesEea2Trace } from './aes/eea2'
 import type { SnowRoundTrace } from './snow/snow3g'
 import type { ZucRoundTrace } from './zuc/zuc'
+import { readingSectionMarkup } from './reading'
 
 const app = document.querySelector<HTMLDivElement>('#app')
 if (!app) throw new Error('Missing #app mount point.')
@@ -47,11 +48,13 @@ app.innerHTML = `
         <p class="cl-hero-why-text">The cipher protecting a radio link is selected through standards profiles and deployments, not by a claim that one family is strongest. Their internals differ; their obligation never to reuse a keystream does not.</p>
       </aside>
     </header>
+    <p class="challenge-callout"><a href="#challenge">🎯 Challenge — write your own attack in Python and measure it →</a></p>
 
     <nav class="pane-nav" aria-label="Air Stream panes">
       <a href="#families"><span>01</span>The three families</a>
       <a href="#mechanism"><span>02</span>The mechanism</a>
       <a href="#evolution"><span>03</span>Reuse + evolution</a>
+      <a href="#challenge"><span>04</span>Challenge</a>
     </nav>
 
     <main>
@@ -60,6 +63,7 @@ app.innerHTML = `
           <p class="section-index">PANE 01 · LIVE CORE</p>
           <h2 id="families-title">Same radio slot. Three designs.</h2>
           <p>Cellular standards define interchangeable confidentiality slots. SNOW 3G uses an LFSR and finite-state machine, AES-CTR encrypts counter blocks, and ZUC clocks a 31-bit finite-field LFSR. The controls below feed the identical tuple to all three.</p>
+          <p id="constant-time-boundary" class="scope-note">Known-answer agreement checks outputs, not timing behavior. The hand-written SNOW 3G and ZUC code uses secret-indexed tables and has not been audited or claimed constant-time.</p>
         </div>
 
         <form class="control-band" id="stream-form" novalidate>
@@ -208,7 +212,13 @@ app.innerHTML = `
           <p>These algorithm families protect cellular radio links in deployed LTE and 5G systems. Air Stream isolates only the confidentiality generators and their shared reuse failure; negotiation, key derivation, and integrity siblings remain outside this lab.</p>
         </div>
       </section>
+
+      <section class="pane challenge-pane" id="challenge" aria-label="Challenge" aria-busy="true">
+        <p role="status">Loading Challenge…</p>
+      </section>
     </main>
+
+    <section id="lecture-reading" class="lecture-reading" aria-labelledby="lecture-reading-title"></section>
 
     <footer class="scripture-footer">
       <p class="footer-links">Sources: <a href="https://www.gsma.com/security/security-algorithms/" target="_blank" rel="noopener">GSMA Security Algorithms</a> · <a href="https://www.etsi.org/deliver/etsi_ts/133400_133499/133401/" target="_blank" rel="noopener">3GPP TS 33.401</a> · <a href="https://github.com/li0ard/zuc" target="_blank" rel="noopener">@li0ard/zuc cross-check</a></p>
@@ -216,6 +226,47 @@ app.innerHTML = `
     </footer>
   </div>
 `
+
+const challengeNode = document.getElementById('challenge')
+if (!challengeNode) throw new Error('Missing #challenge panel.')
+const challengePanel: HTMLElement = challengeNode
+let challengeLoading: Promise<void> | undefined
+function ensureChallengeMounted(): Promise<void> {
+  if (challengeLoading) return challengeLoading
+  challengeLoading = import('./student-challenge')
+    .then(({ mountAirStreamChallenge }) => {
+      mountAirStreamChallenge(challengePanel)
+      challengePanel.removeAttribute('aria-busy')
+    })
+    .catch((cause: unknown) => {
+      challengePanel.removeAttribute('aria-busy')
+      challengePanel.innerHTML = '<p role="alert">The Challenge interface could not be loaded. Reload the page and try again.</p>'
+      throw cause
+    })
+  return challengeLoading
+}
+
+const observer = new IntersectionObserver((entries) => {
+  if (!entries.some((entry) => entry.isIntersecting)) return
+  observer.disconnect()
+  void ensureChallengeMounted()
+}, { rootMargin: '300px' })
+observer.observe(challengePanel)
+
+const challengeHashes = new Set(['#challenge', '#attack-challenge', '#student-adversary'])
+function activateChallengeHash(): void {
+  const sharedProgram = location.hash.startsWith('#share=')
+  if (!sharedProgram && !challengeHashes.has(location.hash)) return
+  void ensureChallengeMounted()
+  if (!sharedProgram && location.hash !== '#challenge') history.replaceState(null, '', '#challenge')
+  requestAnimationFrame(() => challengePanel.scrollIntoView({ block: 'start' }))
+}
+activateChallengeHash()
+window.addEventListener('hashchange', activateChallengeHash)
+
+const reading = document.getElementById('lecture-reading')
+if (!reading) throw new Error('Further reading host is missing.')
+reading.innerHTML = readingSectionMarkup()
 
 const iconSet = {
   AlertTriangle,
