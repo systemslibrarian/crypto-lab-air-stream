@@ -95,6 +95,8 @@ strict native-compiler rejection controls without bypassing peer validation.
 
 Twenty-eight Vitest cases plus three native-compiler controls cover the published KATs, family mechanisms, recovery contract, shared fixture and reading data. Five native-Python cases independently reproduce every browser fixture, run the known solution, pin the SNOW/ZUC primitive vectors and exercise fail-closed validation. ZUC is additionally cross-checked against `@li0ard/zuc`, AES-CTR against an independent WebCrypto path, and the browser claims suite re-derives AES with Node/OpenSSL. The production Playwright gate runs 54 checks across desktop, mobile and two full accessibility traversals, including the Challenge lifecycle, named runtime errors, sharing, base-path assets and visible Further reading.
 
+Ten source-condition mutations cover every Challenge win boundary. Each must build to a different production artifact, fail its named owning assertion with retries disabled, restore the exact baseline hash, and pass after restoration. `mutation-evidence.json` records the executed diffs and hashes; [AUDIT_VERIFICATION.md](AUDIT_VERIFICATION.md) records the gate summary.
+
 ## Performance
 
 The teaching UI deliberately caps requests at 256 bytes so state inspection stays immediate and readable. No throughput claim or benchmark is made.
