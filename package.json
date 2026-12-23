@@ -17,16 +17,16 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@typescript/native": "npm:typescript@7.0.2",
     "typescript": "~5.9.3",
-    "vite": "^8.4.2",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2"
   },
   "dependencies": {
     "@li0ard/zuc": "^0.1.0",
     "crypto-lab-hidden-bit": "git+https://github.com/systemslibrarian/crypto-lab-hidden-bit.git#b70969fc88ded0ca8c983a9d1874f720072fbbd8",
-    "lucide": "^1.91.0"
+    "lucide": "^1.94.0"
   }
 }
