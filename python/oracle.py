@@ -1,15 +1,30 @@
-"""Native mirror of Air Stream's reused-cellular-tuple recovery game."""
+"""The take-home version of Air Stream's reused-keystream game.
+
+Each game draws a fresh family, key, COUNT, bearer, direction, known message
+and target message, then encrypts both messages with the SAME keystream.
+The rules, limits and messages are the same as on the page.
+"""
 
 import secrets
+from dataclasses import dataclass
 
 from cellular import family_stream
 
+EXERCISES = ("air-stream-reuse",)
 FAMILIES = ("snow", "aes", "zuc")
 TARGET_BYTES = 32
+CAPTURE_BUDGET = 1
 
 
 class GameError(Exception):
     pass
+
+
+@dataclass(frozen=True)
+class Outcome:
+    won: bool
+    title: str
+    detail: str
 
 
 def _xor(left, right):
@@ -41,6 +56,7 @@ class CaptureGame:
         self._known_ciphertext = _xor(self._known, stream)
         self._target_ciphertext = _xor(self._target, stream)
         self._capture_calls = 0
+        self._captured = False
         self._closed = False
         self._failure = None
 
@@ -48,19 +64,27 @@ class CaptureGame:
         if self._failure is not None:
             raise GameError(str(self._failure))
         if self._closed:
-            raise GameError("This game has ended")
+            raise GameError("This game has ended. Start a fresh game.")
 
     def _fail(self, message):
         self._failure = GameError(message)
         raise self._failure
 
-    def capture(self, argument):
+    def capture(self, *arguments):
+        """capture(None) -> dict: the family, the public tuple, the known pair and the target ciphertext. Once per game."""
         self._check()
-        if argument is not None:
-            self._fail("Call capture(None)")
+        # As on the page: one argument arrives as itself, none or several arrive as a list.
+        argument = arguments[0] if len(arguments) == 1 else list(arguments)
+        # Same order as the page: the call is counted first, then its argument is checked.
         self._capture_calls += 1
-        if self._capture_calls > 1:
-            self._fail("capture may be called once")
+        if self._capture_calls > CAPTURE_BUDGET:
+            self._fail(
+                f"Over budget: this game allows {CAPTURE_BUDGET} oracle call, and your program made call number "
+                f"{self._capture_calls} (oracle.capture). The game ends as an error, never a win."
+            )
+        if argument is not None:
+            self._fail("Call capture(None).")
+        self._captured = True
         return {
             "family": self._family,
             "known_plaintext": self._known,
@@ -74,12 +98,25 @@ class CaptureGame:
     def finish(self, answer):
         self._check()
         if type(answer) is not bytes:
-            self._fail("recover(oracle) must return bytes")
+            self._fail("recover(oracle) must return bytes, not text, a number or a list.")
         if len(answer) != TARGET_BYTES:
-            self._fail("recover(oracle) must return exactly 32 bytes")
+            self._fail(
+                f"Wrong length: recover(oracle) must be exactly {TARGET_BYTES} bytes "
+                f"({TARGET_BYTES // 16} blocks), but you sent {len(answer)}."
+            )
         self._closed = True
-        return self._capture_calls == 1 and answer == self._target
+        if not self._captured:
+            return Outcome(False, "Capture not requested", "Call capture(None) once before returning the target plaintext.")
+        if answer == self._target:
+            return Outcome(
+                True,
+                "Target plaintext recovered",
+                "The 32 returned bytes exactly match the hidden target encrypted under the reused cellular tuple.",
+            )
+        return Outcome(False, "Recovered bytes rejected", "The returned bytes do not match the hidden 32-byte target plaintext.")
 
 
-def create_game():
+def create_game(exercise=EXERCISES[0]):
+    if exercise not in EXERCISES:
+        raise ValueError(f"unknown exercise {exercise!r}; this kit has: {', '.join(EXERCISES)}")
     return CaptureGame()

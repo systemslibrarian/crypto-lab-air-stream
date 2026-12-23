@@ -200,6 +200,11 @@ fieldset.control, .attack-controls fieldset { min-width: 0; margin: 0; padding: 
 .real-world p { margin: 0; color: var(--text-dim); line-height: 1.6; }
 
 .challenge-pane { min-height: 18rem; }
+/* The shared panel fills #challenge with a surface colour: keep the pane spacing outside that box,
+   give its text room inside it, and use the page's own heading font. */
+#challenge.challenge-pane { margin: clamp(2rem,5vw,3.5rem) 0; padding: clamp(1rem,2.5vw,1.5rem); border: 1px solid var(--border-soft); --student-display: var(--sans); }
+#challenge, #challenge :is(#student-code, input, select, pre, code) { font-variant-ligatures: none; }
+#challenge .challenge-title-row, #challenge .challenge-goal { margin-bottom: .5rem; }
 .lecture-reading { margin: 0; padding: clamp(3rem,7vw,5.5rem) 0; border-bottom: 1px solid var(--border-soft); }
 .lecture-reading h2 { margin: 0 0 .65rem; font-size: 2.1rem; }
 .lecture-reading > p { max-width: 70ch; color: var(--text-dim); line-height: 1.65; }

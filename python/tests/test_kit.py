@@ -1,14 +1,30 @@
 import json
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+import oracle as lab
 from cellular import Snow3G, Zuc128, family_stream
 from oracle import CaptureGame, GameError
-from run_game import load_program
+from run_game import load_program, play
+
+SOLUTION = (ROOT / "solutions" / "recover_reuse.py").read_text(encoding="utf-8")
+# The control: the solution with its one idea removed. It forgets the known
+# plaintext, so it returns target XOR known plaintext instead of the target.
+CONTROL = SOLUTION.replace('xor(capture["known_plaintext"], capture["known_ciphertext"])', 'capture["known_ciphertext"]')
+
+
+def program(source):
+    """Compile student source the way run_game.py does and return a fresh entry point."""
+    folder = tempfile.mkdtemp()
+    path = Path(folder) / "program.py"
+    path.write_text(source, encoding="utf-8")
+    return load_program(path)()
 
 
 class KitTests(unittest.TestCase):
@@ -50,39 +66,157 @@ class KitTests(unittest.TestCase):
             self.assertEqual(stream.hex(), expected["stream"])
             game = self.fixture_game(family)
             capture = game.capture(None)
+            self.assertEqual(capture["family"], family)
+            self.assertEqual(capture["known_plaintext"].hex(), self.fixture["known_plaintext"])
             self.assertEqual(capture["known_ciphertext"].hex(), expected["known_ciphertext"])
             self.assertEqual(capture["target_ciphertext"].hex(), expected["target_ciphertext"])
+            self.assertEqual(
+                (capture["count"], capture["bearer"], capture["direction"]),
+                (self.fixture["count"], self.fixture["bearer"], self.fixture["direction"]),
+            )
 
     def test_known_solution_recovers_every_family_exactly(self):
         for family in ("snow", "aes", "zuc"):
             game = self.fixture_game(family)
             answer = self.solution()(game)
             self.assertEqual(answer, bytes.fromhex(self.fixture["target_plaintext"]))
-            self.assertTrue(game.finish(answer))
+            outcome = game.finish(answer)
+            self.assertTrue(outcome.won)
+            self.assertEqual(outcome.title, "Target plaintext recovered")
+
+    def test_control_without_the_known_plaintext_loses_in_every_family(self):
+        self.assertNotEqual(CONTROL, SOLUTION)
+        for family in ("snow", "aes", "zuc"):
+            game = self.fixture_game(family)
+            outcome = game.finish(program(CONTROL)(game))
+            self.assertFalse(outcome.won)
+            self.assertEqual(outcome.title, "Recovered bytes rejected")
 
     def test_result_and_oracle_validation_fail_closed(self):
-        for action in (
-            lambda game: game.capture(0),
-            lambda game: game.finish("text"),
-            lambda game: game.finish(bytearray(32)),
-            lambda game: game.finish(bytes(31)),
+        for action, message in (
+            (lambda game: game.capture(0), "Call capture(None)."),
+            (lambda game: game.capture(), "Call capture(None)."),
+            (lambda game: game.capture(None, None), "Call capture(None)."),
+            (lambda game: game.finish("text"), "must return bytes"),
+            (lambda game: game.finish(None), "must return bytes"),
+            (lambda game: game.finish([0] * 32), "must return bytes"),
+            (lambda game: game.finish(bytearray(32)), "must return bytes"),
+            (lambda game: game.finish(bytes(31)), "exactly 32 bytes"),
+            (lambda game: game.finish(bytes(33)), "exactly 32 bytes"),
         ):
             game = self.fixture_game("snow")
-            with self.assertRaises(GameError):
+            with self.assertRaisesRegex(GameError, message.replace("(", r"\(").replace(")", r"\)")):
                 action(game)
             with self.assertRaises(GameError):
                 game.capture(None)
 
         duplicate = self.fixture_game("aes")
         duplicate.capture(None)
-        with self.assertRaises(GameError):
+        with self.assertRaisesRegex(GameError, "Over budget"):
             duplicate.capture(None)
+        with self.assertRaises(GameError):
+            duplicate.finish(bytes.fromhex(self.fixture["target_plaintext"]))
 
-    def test_missing_capture_and_random_return_lose(self):
-        self.assertFalse(self.fixture_game("snow").finish(bytes(32)))
-        random = self.fixture_game("zuc")
-        random.capture(None)
-        self.assertFalse(random.finish(bytes(32)))
+    def test_each_win_condition_on_its_own(self):
+        target = bytes.fromhex(self.fixture["target_plaintext"])
+        # The right bytes without a capture do not win.
+        missing = self.fixture_game("snow").finish(target)
+        self.assertEqual((missing.won, missing.title), (False, "Capture not requested"))
+        # A capture and a wrong answer do not win: zeros, and the target with its last bit flipped.
+        for answer in (bytes(32), target[:-1] + bytes([target[-1] ^ 1])):
+            game = self.fixture_game("zuc")
+            game.capture(None)
+            outcome = game.finish(answer)
+            self.assertEqual((outcome.won, outcome.title), (False, "Recovered bytes rejected"))
+        # A capture and the exact target win.
+        game = self.fixture_game("aes")
+        game.capture(None)
+        self.assertTrue(game.finish(target).won)
+        # A finished game takes no more calls and no second answer.
+        with self.assertRaisesRegex(GameError, "This game has ended"):
+            game.finish(target)
+        with self.assertRaises(GameError):
+            game.capture(None)
+
+    def test_fresh_games_draw_new_secrets_and_reach_every_family(self):
+        games = [lab.create_game() for _ in range(60)]
+        for field in ("_key", "_known", "_target", "_target_ciphertext"):
+            self.assertEqual(len({getattr(game, field) for game in games}), len(games), field)
+        self.assertEqual({game._family for game in games}, {"snow", "aes", "zuc"})
+        self.assertGreater(len({game._count for game in games}), 50)
+        self.assertGreater(len({game._bearer for game in games}), 10)
+        self.assertEqual({game._direction for game in games}, {0, 1})
+        self.assertEqual(lab.EXERCISES, ("air-stream-reuse",))
+        with self.assertRaises(ValueError):
+            lab.create_game("another-exercise")
+
+    def test_program_gets_only_capture_and_never_the_game(self):
+        peek = program(
+            "def recover(oracle) -> bytes:\n"
+            "    oracle.capture(None)\n"
+            "    for name in ('_target', '_known', 'finish', '_captured'):\n"
+            "        try:\n"
+            "            getattr(oracle, name)\n"
+            "        except AttributeError:\n"
+            "            continue\n"
+            "        raise RuntimeError('the oracle exposes ' + name)\n"
+            "    return bytes(32)\n"
+        )
+        lab_create = lab.create_game
+        try:
+            lab.create_game = lambda exercise: self.fixture_game("snow")
+            outcome = play(peek, "air-stream-reuse")
+        finally:
+            lab.create_game = lab_create
+        self.assertEqual((outcome.won, outcome.title), (False, "Recovered bytes rejected"))
+
+    def test_a_caught_error_still_ends_the_game(self):
+        for source, message in (
+            (
+                "def recover(oracle) -> bytes:\n"
+                "    try:\n"
+                "        oracle.capture()\n"
+                "    except Exception:\n"
+                "        pass\n"
+                "    c = oracle.capture(None)\n"
+                "    return xor(c['target_ciphertext'], xor(c['known_plaintext'], c['known_ciphertext']))\n",
+                "Call capture",
+            ),
+            (
+                "def recover(oracle) -> bytes:\n"
+                "    c = oracle.capture(None)\n"
+                "    try:\n"
+                "        oracle.capture(None)\n"
+                "    except Exception:\n"
+                "        pass\n"
+                "    return xor(c['target_ciphertext'], xor(c['known_plaintext'], c['known_ciphertext']))\n",
+                "Over budget",
+            ),
+        ):
+            with self.assertRaisesRegex(GameError, message):
+                play(program(source), "air-stream-reuse")
+
+    def test_answers_are_copied_into_plain_bytes_as_on_the_page(self):
+        as_bytearray = program(SOLUTION.replace("return xor(", "return bytearray(xor(").rstrip() + ")\n")
+        self.assertTrue(play(as_bytearray, "air-stream-reuse").won)
+        always_equal = program(
+            "class Always(bytes):\n"
+            "    def __eq__(self, other):\n"
+            "        return True\n"
+            "    __hash__ = bytes.__hash__\n"
+            "def recover(oracle) -> bytes:\n"
+            "    oracle.capture(None)\n"
+            "    return Always(32)\n"
+        )
+        self.assertFalse(play(always_equal, "air-stream-reuse").won)
+
+    def test_run_game_runs_as_a_command(self):
+        for path, wins in (("solutions/recover_reuse.py", "5/5 wins"), ("starters/recover.py", "0/5 wins")):
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "run_game.py"), str(ROOT / path), "--trials", "5"],
+                capture_output=True, text=True, timeout=120, check=True,
+            )
+            self.assertIn(wins, result.stdout)
 
 
 if __name__ == "__main__":

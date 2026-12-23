@@ -60,8 +60,8 @@ export const READING_DATA = {
       { paper: 'zuc256', why: 'Sections 2–3 specify the revised ZUC-256 initialization and its analysis; the lab does not claim to execute or conformance-test it.' },
     ],
     challenge: [
-      { paper: 'ctr', why: 'Appendix B explains why reusing a counter under one key repeats a mask, the same XOR mechanism measured by this recovery game.' },
-      { paper: 'snow3g', why: 'The SNOW 3G generator structure identifies the family whose repeated tuple supplies one of the Challenge’s three real keystream paths.' },
+      { paper: 'ctr', why: 'Appendix B explains why a counter must never be reused under one key: a reused counter repeats the keystream, as in this game.' },
+      { paper: 'snow3g', why: 'Describes the SNOW 3G generator, one of the three keystream generators that this game uses.' },
     ],
   },
   labels: {

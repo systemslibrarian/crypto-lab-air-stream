@@ -56,6 +56,12 @@ test.describe('Python Challenge', () => {
     await loadWorked(page)
     expect(await runBatch(page, 12)).toBe(12)
     await expect(page.locator('#student-success')).toHaveText('100.00%')
+    // The control: the same program with its idea removed (it forgets the known plaintext).
+    const worked = await page.locator('#student-code').inputValue()
+    const control = worked.replace('xor(capture["known_plaintext"], capture["known_ciphertext"])', 'capture["known_ciphertext"]')
+    expect(control).not.toBe(worked)
+    await page.locator('#student-code').fill(control)
+    expect(await runBatch(page, 12)).toBe(0)
     await page.locator('#student-code').fill('def recover(oracle) -> bytes:\n    return bytes(32)\n')
     expect(await runBatch(page, 12)).toBe(0)
   })
@@ -87,6 +93,8 @@ test.describe('Python Challenge', () => {
     for (const [source, message] of [
       ['def recover(oracle) -> bytes:\n    return "not bytes"\n', 'must return bytes'],
       ['def recover(oracle) -> bytes:\n    oracle.capture(None)\n    oracle.capture(None)\n    return bytes(32)\n', 'Over budget'],
+      // A refused call ends the game even when the program catches the error.
+      ['def recover(oracle) -> bytes:\n    try:\n        oracle.capture()\n    except Exception:\n        pass\n    c = oracle.capture(None)\n    return xor(c["target_ciphertext"], xor(c["known_plaintext"], c["known_ciphertext"]))\n', 'Call capture(None)'],
       ["def recover(oracle) -> bytes:\n    raise ValueError('student boom')\n", 'student boom'],
     ] as const) {
       await page.locator('#student-code').fill(source)

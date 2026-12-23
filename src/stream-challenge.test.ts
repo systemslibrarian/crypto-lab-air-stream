@@ -42,26 +42,39 @@ describe('Air Stream reuse Challenge', () => {
         known_plaintext: Uint8Array
         known_ciphertext: Uint8Array
         target_ciphertext: Uint8Array
+        count: number
+        bearer: number
+        direction: number
       }
       const expected = fixture.families[family as keyof typeof fixture.families]
+      expect(Object.keys(capture).sort()).toEqual(['bearer', 'count', 'direction', 'family', 'known_ciphertext', 'known_plaintext', 'target_ciphertext'])
       expect(capture.family).toBe(family)
+      expect([capture.count, capture.bearer, capture.direction]).toEqual([fixture.count, fixture.bearer, fixture.direction])
+      expect(bytesToHex(capture.known_plaintext)).toBe(fixture.known_plaintext)
       expect(bytesToHex(capture.known_ciphertext)).toBe(expected.known_ciphertext)
       expect(bytesToHex(capture.target_ciphertext)).toBe(expected.target_ciphertext)
       expect(bytesToHex(xor(capture.known_plaintext, capture.known_ciphertext))).toBe(expected.stream)
       const recovered = xor(capture.target_ciphertext, xor(capture.known_plaintext, capture.known_ciphertext))
       let parsed: Uint8Array | undefined
       expect(() => { parsed = game.parseResult(recovered) }).not.toThrow()
-      await expect(game.finish(parsed!)).resolves.toMatchObject({
+      const outcome = await game.finish(parsed!)
+      expect(outcome).toMatchObject({
         won: true,
         title: 'Target plaintext recovered',
-        record: { family, captured: true },
+        detail: 'The 32 returned bytes exactly match the hidden target encrypted under the reused cellular tuple.',
       })
+      expect(outcome.record).toEqual({ family, captured: true })
     })
   }
 
   it('rejects invalid calls, wrong return schemas and a second capture by actual cause', async () => {
     const invalidArgument = await createStreamChallenge(fixturePlatform(0))
     await expect(invalidArgument.oracles.capture!(0)).rejects.toThrow('Call capture(None)')
+    await expect(invalidArgument.oracles.capture!(null)).rejects.toThrow('This game has ended')
+
+    const noArgument = await createStreamChallenge(fixturePlatform(0))
+    await expect(noArgument.oracles.capture!([])).rejects.toThrow('Call capture(None)')
+    await expect(noArgument.finish(new Uint8Array(32))).rejects.toThrow('This game has ended')
 
     const duplicate = await createStreamChallenge(fixturePlatform(1))
     await duplicate.oracles.capture!(null)
@@ -75,11 +88,20 @@ describe('Air Stream reuse Challenge', () => {
 
   it('does not award a missing capture or a random 32-byte return', async () => {
     const missing = await createStreamChallenge(fixturePlatform(0))
-    await expect(missing.finish(new Uint8Array(32))).resolves.toMatchObject({ won: false, title: 'Capture not requested' })
+    await expect(missing.finish(hexToBytes(fixture.target_plaintext))).resolves.toMatchObject({
+      won: false,
+      title: 'Capture not requested',
+      detail: 'Call capture(None) once before returning the target plaintext.',
+      record: { family: 'snow', captured: false },
+    })
 
     const random = await createStreamChallenge(fixturePlatform(0))
     await random.oracles.capture!(null)
-    await expect(random.finish(new Uint8Array(32))).resolves.toMatchObject({ won: false, title: 'Recovered bytes rejected' })
+    await expect(random.finish(new Uint8Array(32))).resolves.toMatchObject({
+      won: false,
+      title: 'Recovered bytes rejected',
+      detail: 'The returned bytes do not match the hidden 32-byte target plaintext.',
+    })
 
     const nearMiss = await createStreamChallenge(fixturePlatform(2))
     const capture = await nearMiss.oracles.capture!(null) as unknown as {
@@ -90,6 +112,48 @@ describe('Air Stream reuse Challenge', () => {
     const candidate = xor(capture.target_ciphertext, xor(capture.known_plaintext, capture.known_ciphertext))
     candidate[candidate.length - 1] ^= 1
     await expect(nearMiss.finish(candidate)).resolves.toMatchObject({ won: false, title: 'Recovered bytes rejected' })
+  })
+
+  it('loses for the control and other answers made without the known plaintext', async () => {
+    for (const [familyIndex, family] of ['snow', 'aes', 'zuc'].entries()) {
+      for (const answer of ['control', 'target ciphertext', 'known plaintext', 'known ciphertext'] as const) {
+        const game = await createStreamChallenge(fixturePlatform(familyIndex))
+        const capture = await game.oracles.capture!(null) as unknown as {
+          known_plaintext: Uint8Array
+          known_ciphertext: Uint8Array
+          target_ciphertext: Uint8Array
+        }
+        const candidate = {
+          // The solution with its idea removed: it forgets the known plaintext.
+          control: xor(capture.target_ciphertext, capture.known_ciphertext),
+          'target ciphertext': capture.target_ciphertext,
+          'known plaintext': capture.known_plaintext,
+          'known ciphertext': capture.known_ciphertext,
+        }[answer]
+        await expect(game.finish(game.parseResult(candidate)), `${family}: ${answer}`).resolves.toMatchObject({ won: false, title: 'Recovered bytes rejected' })
+      }
+    }
+  })
+
+  it('two default games draw different secrets', async () => {
+    const captures: { known_plaintext: Uint8Array, target_ciphertext: Uint8Array }[] = []
+    for (let index = 0; index < 2; index += 1) {
+      const game = await createStreamChallenge()
+      captures.push(await game.oracles.capture!(null) as unknown as { known_plaintext: Uint8Array, target_ciphertext: Uint8Array })
+    }
+    expect(bytesToHex(captures[0]!.known_plaintext)).not.toBe(bytesToHex(captures[1]!.known_plaintext))
+    expect(bytesToHex(captures[0]!.target_ciphertext)).not.toBe(bytesToHex(captures[1]!.target_ciphertext))
+    expect(bytesToHex(captures[0]!.known_plaintext)).not.toBe('00'.repeat(32))
+  })
+
+  it('default games reach all three families', async () => {
+    // 45 games miss one of three families with probability at most 3 * (2/3)^45, below 1 in 10^7.
+    const families = new Set<string>()
+    for (let index = 0; index < 45; index += 1) {
+      const game = await createStreamChallenge()
+      families.add(((await game.oracles.capture!(null)) as unknown as { family: string }).family)
+    }
+    expect([...families].sort()).toEqual(['aes', 'snow', 'zuc'])
   })
 
   it('samples a family, key, full tuple, known message and target separately', async () => {

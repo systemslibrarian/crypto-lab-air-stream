@@ -9,7 +9,7 @@ Air Stream is a browser lab for the three deployed 128-bit 3GPP confidentiality 
 1. **The Three Families** runs all three generators from one cellular input tuple and reports their independent known-answer test (KAT) verdicts. Short output prefixes can match even when every algorithm passes its own test.
 2. **The Mechanism** steps through a captured SNOW 3G LFSR/FSM clock, an AES-CTR counter encryption, or a ZUC LFSR/FSM clock.
 3. **Reuse + Evolution** performs a real two-time-pad recovery with any family, then separately maps the 256-bit successor names without claiming KAT verification.
-4. **Challenge** runs a student-written Python recovery against fresh SNOW 3G, AES-EEA2, or ZUC-EEA3 captures and checks the exact 32-byte target.
+4. **Challenge** runs a student-written Python program that recovers a hidden 32-byte message encrypted with a reused SNOW 3G, AES-CTR or ZUC keystream, and measures how often it succeeds.
 
 The 256-bit panel lists the Release 20 identifiers from [TS 35.240 (SNOW 5G)](https://portal.3gpp.org/desktopmodules/Specifications/SpecificationDetails.aspx?specificationId=4220), [TS 35.243 (AES-256)](https://portal.3gpp.org/desktopmodules/Specifications/SpecificationDetails.aspx?specificationId=4221) and [TS 35.246 (ZUC-256)](https://portal.3gpp.org/desktopmodules/Specifications/SpecificationDetails.aspx?specificationId=4224). 3GPP records the Release 18 and 19 editions as withdrawn under SP-260664. The implementation and conformance fixtures in this lab cover the 128-bit confidentiality algorithms.
 
@@ -36,18 +36,27 @@ ZUC is standardised twice over: as 128-EEA3/128-EIA3 in 3GPP TS 35.221-223, the 
 
 ## Challenge
 
-Students write `recover(oracle) -> bytes` in Python. Each independent trial
-samples a fresh family, key, COUNT, bearer, direction, known message, and hidden
-32-byte target. One capture returns the family label, public tuple, a known
-plaintext/ciphertext pair, and the target ciphertext; the checker accepts only
-the exact target. The published XOR cancellation program succeeds exactly in
-this deliberately reused-tuple game, while a uniform random return has success
-probability 2^-256.
+Students write `recover(oracle) -> bytes` in Python. Each game draws a new
+family (SNOW 3G, AES-CTR or ZUC), key, COUNT, bearer, direction, 32-byte known
+plaintext and 32-byte target plaintext, and encrypts both plaintexts with the
+same keystream. One `oracle.capture(None)` call returns the family, COUNT,
+bearer, direction, the known plaintext with its ciphertext, and the target
+ciphertext; a second call, another argument, a wrong return type, an exception
+or a time-out ends the batch as an error. A game is won only when the program
+called `capture(None)` and returned exactly the 32 bytes of the target
+plaintext.
 
-The downloadable `python/` kit mirrors all three browser paths. It uses
-`cryptography` for AES block encryption and independent Python state machines
-for SNOW 3G and ZUC, with a shared browser/Python fixture and published primitive
-vectors.
+Predicted results: the worked solution (known plaintext XOR known ciphertext
+gives the keystream; target ciphertext XOR keystream gives the target) wins
+every game. The control, the same program without the known plaintext, returns
+target XOR known plaintext and loses every game, and so does the starter. A
+program that returns 32 random bytes wins with probability 2^-256.
+
+The downloadable `python/` kit plays the same game with the same rules and
+messages. It uses `cryptography` for AES and its own Python versions of SNOW 3G
+and ZUC, checked against published vectors and against a fixture that the page
+reproduces too. Its `run_game.py` gives a program only `capture`, never the
+game object.
 
 ## Primary Sources
 
@@ -93,9 +102,9 @@ package currently declares a TypeScript 5 JavaScript-API peer, so that API stays
 installed side-by-side; `npm run check:typescript` guards both identities and
 strict native-compiler rejection controls without bypassing peer validation.
 
-Twenty-eight Vitest cases plus three native-compiler controls cover the published KATs, family mechanisms, recovery contract, shared fixture and reading data. Five native-Python cases independently reproduce every browser fixture, run the known solution, pin the SNOW/ZUC primitive vectors and exercise fail-closed validation. ZUC is additionally cross-checked against `@li0ard/zuc`, AES-CTR against an independent WebCrypto path, and the browser claims suite re-derives AES with Node/OpenSSL. The production Playwright gate runs 54 checks across desktop, mobile and two full accessibility traversals, including the Challenge lifecycle, named runtime errors, sharing, base-path assets and visible Further reading.
+Thirty-one Vitest cases plus three native-compiler controls cover the published KATs, family mechanisms, recovery contract, shared fixture, controls, fresh randomness and reading data. Eleven native-Python cases independently reproduce every browser fixture, run the known solution and the control, pin the SNOW/ZUC primitive vectors, check fresh secrets in every game, check that a program gets only `capture`, and exercise fail-closed validation. ZUC is additionally cross-checked against `@li0ard/zuc`, AES-CTR against an independent WebCrypto path, and the browser claims suite re-derives AES with Node/OpenSSL. The production Playwright gate runs 54 checks across desktop, mobile and two full accessibility traversals, including the Challenge lifecycle, named runtime errors, sharing, base-path assets and visible Further reading.
 
-Ten source-condition mutations cover every Challenge win boundary. Each must build to a different production artifact, fail its named owning assertion with retries disabled, restore the exact baseline hash, and pass after restoration. `mutation-evidence.json` records the executed diffs and hashes; [AUDIT_VERIFICATION.md](AUDIT_VERIFICATION.md) records the gate summary.
+Eighteen source-condition mutations cover every Challenge win boundary, the fresh randomness and what the capture and the game record reveal. Each must build to a different production artifact, fail its named owning assertion with retries disabled, restore the exact baseline hash, and pass after restoration. `mutation-evidence.json` records the executed diffs and hashes; [AUDIT_VERIFICATION.md](AUDIT_VERIFICATION.md) records the gate summary.
 
 ## Performance
 

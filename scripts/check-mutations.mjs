@@ -110,6 +110,62 @@ const cases = [
     command: unit('does not award a missing capture'),
     owningTests: ['does not award a missing capture or a random 32-byte return'],
   },
+  {
+    name: 'web platform draws zero bytes',
+    before: 'randomBytes: (length) => crypto.getRandomValues(new Uint8Array(length)),',
+    after: 'randomBytes: (length) => new Uint8Array(length),',
+    command: unit('two default games draw different secrets'),
+    owningTests: ['two default games draw different secrets'],
+  },
+  {
+    name: 'capture sends zero bytes as the target ciphertext',
+    before: 'target_ciphertext: targetCiphertext.slice(),',
+    after: 'target_ciphertext: new Uint8Array(targetCiphertext.length),',
+    command: unit('reproduces the independent snow fixture'),
+    owningTests: ['reproduces the independent snow fixture and recovers the exact target'],
+  },
+  {
+    name: 'capture also returns the target plaintext',
+    before: '            count,\n            bearer,\n            direction,\n',
+    after: '            count,\n            bearer,\n            direction,\n            target_plaintext: targetPlaintext.slice(),\n',
+    command: unit('reproduces the independent snow fixture'),
+    owningTests: ['reproduces the independent snow fixture and recovers the exact target'],
+  },
+  {
+    name: 'a capture is never recorded',
+    before: 'captured = true',
+    after: 'captured = false',
+    command: unit('reproduces the independent snow fixture'),
+    owningTests: ['reproduces the independent snow fixture and recovers the exact target'],
+  },
+  {
+    name: 'capture is not required',
+    before: 'if (!captured) {',
+    after: 'if (!captured && candidate.length < 0) {',
+    command: unit('does not award a missing capture'),
+    owningTests: ['does not award a missing capture or a random 32-byte return'],
+  },
+  {
+    name: 'bearer keeps only four bits',
+    before: 'fresh(platform, 1)[0]! & 31',
+    after: 'fresh(platform, 1)[0]! & 15',
+    command: unit('reproduces the independent snow fixture'),
+    owningTests: ['reproduces the independent snow fixture and recovers the exact target'],
+  },
+  {
+    name: 'direction is always zero',
+    before: '(fresh(platform, 1)[0]! & 1) as 0 | 1',
+    after: '(fresh(platform, 1)[0]! & 0) as 0 | 1',
+    command: unit('reproduces the independent snow fixture'),
+    owningTests: ['reproduces the independent snow fixture and recovers the exact target'],
+  },
+  {
+    name: 'record also carries the target plaintext',
+    before: 'record: { family, captured: true },',
+    after: 'record: { family, captured: true, target: String(targetPlaintext) } as unknown as { family: FamilyId, captured: true },',
+    command: unit('reproduces the independent snow fixture'),
+    owningTests: ['reproduces the independent snow fixture and recovers the exact target'],
+  },
 ]
 
 const sourceFile = 'src/stream-challenge.ts'
