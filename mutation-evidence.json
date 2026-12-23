@@ -2,13 +2,13 @@
   {
     "name": "family sampler is pinned to SNOW",
     "sourceDiff": "diff --git a/src/stream-challenge.ts b/src/stream-challenge.ts\nindex 3e8c5b1..5ae5e8e 100644\n--- a/src/stream-challenge.ts\n+++ b/src/stream-challenge.ts\n@@ -28,7 +28,7 @@ function fresh(platform: StreamChallengePlatform, length: number): Uint8Array {\n function chooseFamily(platform: StreamChallengePlatform): FamilyId {\n   for (let attempt = 0; attempt < 1_024; attempt += 1) {\n     const value = fresh(platform, 1)[0]!\n-    if (value < 255) return FAMILIES[value % FAMILIES.length]!\n+    if (value < 255) return FAMILIES[value % 1]!\n   }\n   throw new Error('Random source did not produce an unbiased family choice.')\n }\n",
-    "baseline": "7282d5fbf0e7b036fb523e7f4147f8f006b9c7400138864f125d79f34b00dca5",
-    "mutant": "72fba7b50e48fc8d3789f81156d41537482602a9c7933f5e1e7ef9d7d94443eb",
+    "baseline": "13967a8a890435a5c133c12cac6c38724c06f54878c1b90f6352c4d40e8ee8b0",
+    "mutant": "c67543a846ee2028f2abe57a2d547605667756238a5cb271380091e15ce46adf",
     "owningTests": [
       "reproduces the independent aes fixture and recovers the exact target"
     ],
     "failedTests": [
-      "     × reproduces the independent aes fixture and recovers the exact target 138ms",
+      "     × reproduces the independent aes fixture and recovers the exact target 305ms",
       " FAIL  src/stream-challenge.test.ts > Air Stream reuse Challenge > reproduces the independent aes fixture and recovers the exact target"
     ],
     "assertionFailure": true,
@@ -18,13 +18,13 @@
   {
     "name": "target reuses the known plaintext",
     "sourceDiff": "diff --git a/src/stream-challenge.ts b/src/stream-challenge.ts\nindex 3e8c5b1..d86c784 100644\n--- a/src/stream-challenge.ts\n+++ b/src/stream-challenge.ts\n@@ -56,7 +56,7 @@ export async function createStreamChallenge(\n   const bearer = fresh(platform, 1)[0]! & 31\n   const direction = (fresh(platform, 1)[0]! & 1) as 0 | 1\n   const knownPlaintext = fresh(platform, TARGET_BYTES)\n-  const targetPlaintext = fresh(platform, TARGET_BYTES)\n+  const targetPlaintext = knownPlaintext.slice()\n   const inputs: CellularInputs = { key, count, bearer, direction, byteLength: TARGET_BYTES }\n   const run = await runFamilies(inputs)\n   if (!run.ok) throw new Error(`The cellular family could not initialize: ${run.error}`)\n",
-    "baseline": "7282d5fbf0e7b036fb523e7f4147f8f006b9c7400138864f125d79f34b00dca5",
-    "mutant": "89e4cfd5274eaa8c18950eb9e66b60f3354b3a9a704ff7bb44bb8dd2365206d3",
+    "baseline": "13967a8a890435a5c133c12cac6c38724c06f54878c1b90f6352c4d40e8ee8b0",
+    "mutant": "aaf858d00e1132138ed3a0922c6e34001ecfdc7b56c65f4e623461c55afeb9c4",
     "owningTests": [
       "reproduces the independent snow fixture and recovers the exact target"
     ],
     "failedTests": [
-      "     × reproduces the independent snow fixture and recovers the exact target 110ms",
+      "     × reproduces the independent snow fixture and recovers the exact target 338ms",
       " FAIL  src/stream-challenge.test.ts > Air Stream reuse Challenge > reproduces the independent snow fixture and recovers the exact target"
     ],
     "assertionFailure": true,
@@ -34,13 +34,13 @@
   {
     "name": "known ciphertext omits the keystream",
     "sourceDiff": "diff --git a/src/stream-challenge.ts b/src/stream-challenge.ts\nindex 3e8c5b1..230f5ad 100644\n--- a/src/stream-challenge.ts\n+++ b/src/stream-challenge.ts\n@@ -62,7 +62,7 @@ export async function createStreamChallenge(\n   if (!run.ok) throw new Error(`The cellular family could not initialize: ${run.error}`)\n   const output = run.outputs.find((candidate) => candidate.id === family)\n   if (!output) throw new Error('The selected cellular family produced no keystream.')\n-  const knownCiphertext = xor(knownPlaintext, output.bytes)\n+  const knownCiphertext = knownPlaintext.slice()\n   const targetCiphertext = xor(targetPlaintext, output.bytes)\n   let captured = false\n \n",
-    "baseline": "7282d5fbf0e7b036fb523e7f4147f8f006b9c7400138864f125d79f34b00dca5",
-    "mutant": "580b86081975df3dbef0b06abebe979e17ec8bc59b58250ed556029ba7e59fa9",
+    "baseline": "13967a8a890435a5c133c12cac6c38724c06f54878c1b90f6352c4d40e8ee8b0",
+    "mutant": "b186ea34347deac63d902e2f2a1b220561f59a9348b1c83e828fa91d9e3398cb",
     "owningTests": [
       "reproduces the independent snow fixture and recovers the exact target"
     ],
     "failedTests": [
-      "     × reproduces the independent snow fixture and recovers the exact target 215ms",
+      "     × reproduces the independent snow fixture and recovers the exact target 260ms",
       " FAIL  src/stream-challenge.test.ts > Air Stream reuse Challenge > reproduces the independent snow fixture and recovers the exact target"
     ],
     "assertionFailure": true,
@@ -50,13 +50,13 @@
   {
     "name": "target ciphertext uses the known ciphertext as its mask",
     "sourceDiff": "diff --git a/src/stream-challenge.ts b/src/stream-challenge.ts\nindex 3e8c5b1..2583573 100644\n--- a/src/stream-challenge.ts\n+++ b/src/stream-challenge.ts\n@@ -63,7 +63,7 @@ export async function createStreamChallenge(\n   const output = run.outputs.find((candidate) => candidate.id === family)\n   if (!output) throw new Error('The selected cellular family produced no keystream.')\n   const knownCiphertext = xor(knownPlaintext, output.bytes)\n-  const targetCiphertext = xor(targetPlaintext, output.bytes)\n+  const targetCiphertext = xor(targetPlaintext, knownCiphertext)\n   let captured = false\n \n   return createBudgetedGame({\n",
-    "baseline": "7282d5fbf0e7b036fb523e7f4147f8f006b9c7400138864f125d79f34b00dca5",
-    "mutant": "f7c065f1f710c3129490387e296c0392a367638da81de2f3a0ae0776ebfadd2f",
+    "baseline": "13967a8a890435a5c133c12cac6c38724c06f54878c1b90f6352c4d40e8ee8b0",
+    "mutant": "7bb25ac8d72e21929abfa6d387a3ca96301b343186025472ad88a10eb6a1dfe4",
     "owningTests": [
       "reproduces the independent snow fixture and recovers the exact target"
     ],
     "failedTests": [
-      "     × reproduces the independent snow fixture and recovers the exact target 249ms",
+      "     × reproduces the independent snow fixture and recovers the exact target 228ms",
       " FAIL  src/stream-challenge.test.ts > Air Stream reuse Challenge > reproduces the independent snow fixture and recovers the exact target"
     ],
     "assertionFailure": true,
@@ -66,13 +66,13 @@
   {
     "name": "capture accepts a numeric argument",
     "sourceDiff": "diff --git a/src/stream-challenge.ts b/src/stream-challenge.ts\nindex 3e8c5b1..e347522 100644\n--- a/src/stream-challenge.ts\n+++ b/src/stream-challenge.ts\n@@ -72,7 +72,7 @@ export async function createStreamChallenge(\n       capture: {\n         counted: true,\n         run(argument) {\n-          if (argument !== null) throw new TypeError('Call capture(None).')\n+          if (argument !== null && typeof argument !== 'number') throw new TypeError('Call capture(None).')\n           captured = true\n           return {\n             family,\n",
-    "baseline": "7282d5fbf0e7b036fb523e7f4147f8f006b9c7400138864f125d79f34b00dca5",
-    "mutant": "09699ae6fb4e8da58f6103d3906481fe163259e1267c0c6c90257523f6e862d5",
+    "baseline": "13967a8a890435a5c133c12cac6c38724c06f54878c1b90f6352c4d40e8ee8b0",
+    "mutant": "2e6ce3d13ad37ad4944aa36703b99e93ec64efb3154f91088b99ba7233f913dd",
     "owningTests": [
       "rejects invalid calls, wrong return schemas and a second capture by actual cause"
     ],
     "failedTests": [
-      "     × rejects invalid calls, wrong return schemas and a second capture by actual cause 124ms",
+      "     × rejects invalid calls, wrong return schemas and a second capture by actual cause 58ms",
       " FAIL  src/stream-challenge.test.ts > Air Stream reuse Challenge > rejects invalid calls, wrong return schemas and a second capture by actual cause"
     ],
     "assertionFailure": true,
@@ -82,13 +82,13 @@
   {
     "name": "capture budget allows a second call",
     "sourceDiff": "diff --git a/src/stream-challenge.ts b/src/stream-challenge.ts\nindex 3e8c5b1..6116587 100644\n--- a/src/stream-challenge.ts\n+++ b/src/stream-challenge.ts\n@@ -6,7 +6,7 @@ import {\n import { runFamilies, type CellularInputs, type FamilyId } from './core/families'\n \n export const TARGET_BYTES = 32\n-export const CAPTURE_BUDGET = 1\n+export const CAPTURE_BUDGET = 2\n const FAMILIES: readonly FamilyId[] = ['snow', 'aes', 'zuc']\n \n export interface StreamChallengePlatform {\n",
-    "baseline": "7282d5fbf0e7b036fb523e7f4147f8f006b9c7400138864f125d79f34b00dca5",
-    "mutant": "d977fbabba124a1b129ecfc4bd058db10a257ee8b05c4537fc5da004474a5932",
+    "baseline": "13967a8a890435a5c133c12cac6c38724c06f54878c1b90f6352c4d40e8ee8b0",
+    "mutant": "5f5815677f84d427121948e49b7491c72bf0b87db3e21824f89096cac057cfd5",
     "owningTests": [
       "rejects invalid calls, wrong return schemas and a second capture by actual cause"
     ],
     "failedTests": [
-      "     × rejects invalid calls, wrong return schemas and a second capture by actual cause 234ms",
+      "     × rejects invalid calls, wrong return schemas and a second capture by actual cause 214ms",
       " FAIL  src/stream-challenge.test.ts > Air Stream reuse Challenge > rejects invalid calls, wrong return schemas and a second capture by actual cause"
     ],
     "assertionFailure": true,
@@ -98,13 +98,13 @@
   {
     "name": "array results are accepted as Python bytes",
     "sourceDiff": "diff --git a/src/stream-challenge.ts b/src/stream-challenge.ts\nindex 3e8c5b1..419fc7e 100644\n--- a/src/stream-challenge.ts\n+++ b/src/stream-challenge.ts\n@@ -87,7 +87,7 @@ export async function createStreamChallenge(\n       },\n     },\n     parseResult(raw) {\n-      if (!(raw instanceof Uint8Array)) {\n+      if (!(raw instanceof Uint8Array) && !Array.isArray(raw)) {\n         throw new TypeError('recover(oracle) must return bytes, not text, a number or a list.')\n       }\n       return readBytes(raw, 'recover(oracle)', { exact: TARGET_BYTES })\n",
-    "baseline": "7282d5fbf0e7b036fb523e7f4147f8f006b9c7400138864f125d79f34b00dca5",
-    "mutant": "5cc5646a1ad10233eee8e66944a81317e5141c251a4bc7e2836c1e3abaa4961d",
+    "baseline": "13967a8a890435a5c133c12cac6c38724c06f54878c1b90f6352c4d40e8ee8b0",
+    "mutant": "75a71d80a648a40015f39d0facf9e35c36d1912212a270f74ce6add8f51b5d89",
     "owningTests": [
       "rejects invalid calls, wrong return schemas and a second capture by actual cause"
     ],
     "failedTests": [
-      "     × rejects invalid calls, wrong return schemas and a second capture by actual cause 135ms",
+      "     × rejects invalid calls, wrong return schemas and a second capture by actual cause 316ms",
       " FAIL  src/stream-challenge.test.ts > Air Stream reuse Challenge > rejects invalid calls, wrong return schemas and a second capture by actual cause"
     ],
     "assertionFailure": true,
@@ -114,13 +114,13 @@
   {
     "name": "checker requires thirty-one bytes",
     "sourceDiff": "diff --git a/src/stream-challenge.ts b/src/stream-challenge.ts\nindex 3e8c5b1..b1b8e76 100644\n--- a/src/stream-challenge.ts\n+++ b/src/stream-challenge.ts\n@@ -90,7 +90,7 @@ export async function createStreamChallenge(\n       if (!(raw instanceof Uint8Array)) {\n         throw new TypeError('recover(oracle) must return bytes, not text, a number or a list.')\n       }\n-      return readBytes(raw, 'recover(oracle)', { exact: TARGET_BYTES })\n+      return readBytes(raw, 'recover(oracle)', { exact: TARGET_BYTES - 1 })\n     },\n     judge(candidate) {\n       if (!captured) {\n",
-    "baseline": "7282d5fbf0e7b036fb523e7f4147f8f006b9c7400138864f125d79f34b00dca5",
-    "mutant": "d5928c6f55002bd6b989277b7d97b9853610e1d3cb7d05e5a48ec8167fe2dd2d",
+    "baseline": "13967a8a890435a5c133c12cac6c38724c06f54878c1b90f6352c4d40e8ee8b0",
+    "mutant": "6f79da3725f2b063eeeee8cf550dca1a3a5feab3a44fe3b7f0c25b5c4d257511",
     "owningTests": [
       "reproduces the independent snow fixture and recovers the exact target"
     ],
     "failedTests": [
-      "     × reproduces the independent snow fixture and recovers the exact target 174ms",
+      "     × reproduces the independent snow fixture and recovers the exact target 299ms",
       " FAIL  src/stream-challenge.test.ts > Air Stream reuse Challenge > reproduces the independent snow fixture and recovers the exact target"
     ],
     "assertionFailure": true,
@@ -130,13 +130,13 @@
   {
     "name": "complete captures are reported missing",
     "sourceDiff": "diff --git a/src/stream-challenge.ts b/src/stream-challenge.ts\nindex 3e8c5b1..67acf51 100644\n--- a/src/stream-challenge.ts\n+++ b/src/stream-challenge.ts\n@@ -93,7 +93,7 @@ export async function createStreamChallenge(\n       return readBytes(raw, 'recover(oracle)', { exact: TARGET_BYTES })\n     },\n     judge(candidate) {\n-      if (!captured) {\n+      if (captured) {\n         return {\n           won: false,\n           title: 'Capture not requested',\n",
-    "baseline": "7282d5fbf0e7b036fb523e7f4147f8f006b9c7400138864f125d79f34b00dca5",
-    "mutant": "9eaa4cb1d6b9463895beb362d421411ae2bc4ab87f688864a4c83b8478fca275",
+    "baseline": "13967a8a890435a5c133c12cac6c38724c06f54878c1b90f6352c4d40e8ee8b0",
+    "mutant": "40b5474cf7eb399b62d0ea2ef2a46eb7f671c40c8fcc770baf8a939a8f3aa5d4",
     "owningTests": [
       "reproduces the independent snow fixture and recovers the exact target"
     ],
     "failedTests": [
-      "     × reproduces the independent snow fixture and recovers the exact target 142ms",
+      "     × reproduces the independent snow fixture and recovers the exact target 211ms",
       " FAIL  src/stream-challenge.test.ts > Air Stream reuse Challenge > reproduces the independent snow fixture and recovers the exact target"
     ],
     "assertionFailure": true,
@@ -146,13 +146,13 @@
   {
     "name": "last target byte is ignored",
     "sourceDiff": "diff --git a/src/stream-challenge.ts b/src/stream-challenge.ts\nindex 3e8c5b1..be3034b 100644\n--- a/src/stream-challenge.ts\n+++ b/src/stream-challenge.ts\n@@ -101,7 +101,7 @@ export async function createStreamChallenge(\n           record: { family, captured: false },\n         }\n       }\n-      const won = candidate.length === targetPlaintext.length && candidate.every((byte, index) => byte === targetPlaintext[index])\n+      const won = candidate.length === targetPlaintext.length && candidate.subarray(0, candidate.length - 1).every((byte, index) => byte === targetPlaintext[index])\n       return {\n         won,\n         title: won ? 'Target plaintext recovered' : 'Recovered bytes rejected',\n",
-    "baseline": "7282d5fbf0e7b036fb523e7f4147f8f006b9c7400138864f125d79f34b00dca5",
-    "mutant": "4b24ca58e246da705d13ac35d5d82b210426d5084141e6c5dd31c0b972cc4d00",
+    "baseline": "13967a8a890435a5c133c12cac6c38724c06f54878c1b90f6352c4d40e8ee8b0",
+    "mutant": "6d672a9153184bfa31bdee4c2f9b505e80d58f68d6ad5d5322eb0f29ee9c3f1b",
     "owningTests": [
       "does not award a missing capture or a random 32-byte return"
     ],
     "failedTests": [
-      "     × does not award a missing capture or a random 32-byte return 273ms",
+      "     × does not award a missing capture or a random 32-byte return 275ms",
       " FAIL  src/stream-challenge.test.ts > Air Stream reuse Challenge > does not award a missing capture or a random 32-byte return"
     ],
     "assertionFailure": true,
@@ -162,13 +162,13 @@
   {
     "name": "web platform draws zero bytes",
     "sourceDiff": "diff --git a/src/stream-challenge.ts b/src/stream-challenge.ts\nindex 3e8c5b1..60ccedc 100644\n--- a/src/stream-challenge.ts\n+++ b/src/stream-challenge.ts\n@@ -14,7 +14,7 @@ export interface StreamChallengePlatform {\n }\n \n const webPlatform: StreamChallengePlatform = {\n-  randomBytes: (length) => crypto.getRandomValues(new Uint8Array(length)),\n+  randomBytes: (length) => new Uint8Array(length),\n }\n \n function fresh(platform: StreamChallengePlatform, length: number): Uint8Array {\n",
-    "baseline": "7282d5fbf0e7b036fb523e7f4147f8f006b9c7400138864f125d79f34b00dca5",
-    "mutant": "2361ceeed8fd4d4766c0820dd1dd1e230fd52ea22147261099666da874592e18",
+    "baseline": "13967a8a890435a5c133c12cac6c38724c06f54878c1b90f6352c4d40e8ee8b0",
+    "mutant": "fdad6a327c487bdd8ec3777895ae1b44ad2a151e4cb247cc8d61480b63c1ac7e",
     "owningTests": [
       "two default games draw different secrets"
     ],
     "failedTests": [
-      "     × two default games draw different secrets 246ms",
+      "     × two default games draw different secrets 46ms",
       " FAIL  src/stream-challenge.test.ts > Air Stream reuse Challenge > two default games draw different secrets"
     ],
     "assertionFailure": true,
@@ -178,13 +178,13 @@
   {
     "name": "capture sends zero bytes as the target ciphertext",
     "sourceDiff": "diff --git a/src/stream-challenge.ts b/src/stream-challenge.ts\nindex 3e8c5b1..4da8b97 100644\n--- a/src/stream-challenge.ts\n+++ b/src/stream-challenge.ts\n@@ -78,7 +78,7 @@ export async function createStreamChallenge(\n             family,\n             known_plaintext: knownPlaintext.slice(),\n             known_ciphertext: knownCiphertext.slice(),\n-            target_ciphertext: targetCiphertext.slice(),\n+            target_ciphertext: new Uint8Array(targetCiphertext.length),\n             count,\n             bearer,\n             direction,\n",
-    "baseline": "7282d5fbf0e7b036fb523e7f4147f8f006b9c7400138864f125d79f34b00dca5",
-    "mutant": "d9ce5bac387529e592b8998ab866d7e149193aa5269ab600297dceb787cb6cec",
+    "baseline": "13967a8a890435a5c133c12cac6c38724c06f54878c1b90f6352c4d40e8ee8b0",
+    "mutant": "74fdf320f2fe70f41e20ab724c4d451901ae0b8a27cb3f7f9047ee482b55d594",
     "owningTests": [
       "reproduces the independent snow fixture and recovers the exact target"
     ],
     "failedTests": [
-      "     × reproduces the independent snow fixture and recovers the exact target 266ms",
+      "     × reproduces the independent snow fixture and recovers the exact target 251ms",
       " FAIL  src/stream-challenge.test.ts > Air Stream reuse Challenge > reproduces the independent snow fixture and recovers the exact target"
     ],
     "assertionFailure": true,
@@ -194,13 +194,13 @@
   {
     "name": "capture also returns the target plaintext",
     "sourceDiff": "diff --git a/src/stream-challenge.ts b/src/stream-challenge.ts\nindex 3e8c5b1..dc74bc1 100644\n--- a/src/stream-challenge.ts\n+++ b/src/stream-challenge.ts\n@@ -82,6 +82,7 @@ export async function createStreamChallenge(\n             count,\n             bearer,\n             direction,\n+            target_plaintext: targetPlaintext.slice(),\n           }\n         },\n       },\n",
-    "baseline": "7282d5fbf0e7b036fb523e7f4147f8f006b9c7400138864f125d79f34b00dca5",
-    "mutant": "b89fee6bf70d1cd0b88e3eb087e5fd3e7009b32246aafa42efb39def8fee7155",
+    "baseline": "13967a8a890435a5c133c12cac6c38724c06f54878c1b90f6352c4d40e8ee8b0",
+    "mutant": "96d92eacc2e33cb2214d351d5c8d6caa88b088c176346363cf22d15073fc6261",
     "owningTests": [
       "reproduces the independent snow fixture and recovers the exact target"
     ],
     "failedTests": [
-      "     × reproduces the independent snow fixture and recovers the exact target 60ms",
+      "     × reproduces the independent snow fixture and recovers the exact target 152ms",
       " FAIL  src/stream-challenge.test.ts > Air Stream reuse Challenge > reproduces the independent snow fixture and recovers the exact target"
     ],
     "assertionFailure": true,
@@ -210,13 +210,13 @@
   {
     "name": "a capture is never recorded",
     "sourceDiff": "diff --git a/src/stream-challenge.ts b/src/stream-challenge.ts\nindex 3e8c5b1..5af9fa4 100644\n--- a/src/stream-challenge.ts\n+++ b/src/stream-challenge.ts\n@@ -73,7 +73,7 @@ export async function createStreamChallenge(\n         counted: true,\n         run(argument) {\n           if (argument !== null) throw new TypeError('Call capture(None).')\n-          captured = true\n+          captured = false\n           return {\n             family,\n             known_plaintext: knownPlaintext.slice(),\n",
-    "baseline": "7282d5fbf0e7b036fb523e7f4147f8f006b9c7400138864f125d79f34b00dca5",
-    "mutant": "7538cc01cebc66d5d245eda501d7bcb3c3a5a43e28a3cd9242247b3f7f95a614",
+    "baseline": "13967a8a890435a5c133c12cac6c38724c06f54878c1b90f6352c4d40e8ee8b0",
+    "mutant": "c8afc051398cf7e56870de55521bedf7858a8972d703433a6cdbb49177426400",
     "owningTests": [
       "reproduces the independent snow fixture and recovers the exact target"
     ],
     "failedTests": [
-      "     × reproduces the independent snow fixture and recovers the exact target 89ms",
+      "     × reproduces the independent snow fixture and recovers the exact target 384ms",
       " FAIL  src/stream-challenge.test.ts > Air Stream reuse Challenge > reproduces the independent snow fixture and recovers the exact target"
     ],
     "assertionFailure": true,
@@ -226,13 +226,13 @@
   {
     "name": "capture is not required",
     "sourceDiff": "diff --git a/src/stream-challenge.ts b/src/stream-challenge.ts\nindex 3e8c5b1..3cc24c6 100644\n--- a/src/stream-challenge.ts\n+++ b/src/stream-challenge.ts\n@@ -93,7 +93,7 @@ export async function createStreamChallenge(\n       return readBytes(raw, 'recover(oracle)', { exact: TARGET_BYTES })\n     },\n     judge(candidate) {\n-      if (!captured) {\n+      if (!captured && candidate.length < 0) {\n         return {\n           won: false,\n           title: 'Capture not requested',\n",
-    "baseline": "7282d5fbf0e7b036fb523e7f4147f8f006b9c7400138864f125d79f34b00dca5",
-    "mutant": "1dda886c82e81a1e996cf4c3b301376d0fa9e673c1bc7d1be5843934826d24f9",
+    "baseline": "13967a8a890435a5c133c12cac6c38724c06f54878c1b90f6352c4d40e8ee8b0",
+    "mutant": "631f45574c239144905bdd1acc56fdd0c0227efb765477dd70df077ae15408fb",
     "owningTests": [
       "does not award a missing capture or a random 32-byte return"
     ],
     "failedTests": [
-      "     × does not award a missing capture or a random 32-byte return 188ms",
+      "     × does not award a missing capture or a random 32-byte return 139ms",
       " FAIL  src/stream-challenge.test.ts > Air Stream reuse Challenge > does not award a missing capture or a random 32-byte return"
     ],
     "assertionFailure": true,
@@ -242,13 +242,13 @@
   {
     "name": "bearer keeps only four bits",
     "sourceDiff": "diff --git a/src/stream-challenge.ts b/src/stream-challenge.ts\nindex 3e8c5b1..5498add 100644\n--- a/src/stream-challenge.ts\n+++ b/src/stream-challenge.ts\n@@ -53,7 +53,7 @@ export async function createStreamChallenge(\n   const family = chooseFamily(platform)\n   const key = fresh(platform, 16)\n   const count = uint32(fresh(platform, 4))\n-  const bearer = fresh(platform, 1)[0]! & 31\n+  const bearer = fresh(platform, 1)[0]! & 15\n   const direction = (fresh(platform, 1)[0]! & 1) as 0 | 1\n   const knownPlaintext = fresh(platform, TARGET_BYTES)\n   const targetPlaintext = fresh(platform, TARGET_BYTES)\n",
-    "baseline": "7282d5fbf0e7b036fb523e7f4147f8f006b9c7400138864f125d79f34b00dca5",
-    "mutant": "1c7f7429744077df14efe84a567c9b1b93412d73aa7fd09ff1afa993c861f27a",
+    "baseline": "13967a8a890435a5c133c12cac6c38724c06f54878c1b90f6352c4d40e8ee8b0",
+    "mutant": "0125b5326a7ca69ff4a47e7acfc123dd29e7399b3715493c9f70cebd643d9512",
     "owningTests": [
       "reproduces the independent snow fixture and recovers the exact target"
     ],
     "failedTests": [
-      "     × reproduces the independent snow fixture and recovers the exact target 191ms",
+      "     × reproduces the independent snow fixture and recovers the exact target 167ms",
       " FAIL  src/stream-challenge.test.ts > Air Stream reuse Challenge > reproduces the independent snow fixture and recovers the exact target"
     ],
     "assertionFailure": true,
@@ -258,13 +258,13 @@
   {
     "name": "direction is always zero",
     "sourceDiff": "diff --git a/src/stream-challenge.ts b/src/stream-challenge.ts\nindex 3e8c5b1..72e11fe 100644\n--- a/src/stream-challenge.ts\n+++ b/src/stream-challenge.ts\n@@ -54,7 +54,7 @@ export async function createStreamChallenge(\n   const key = fresh(platform, 16)\n   const count = uint32(fresh(platform, 4))\n   const bearer = fresh(platform, 1)[0]! & 31\n-  const direction = (fresh(platform, 1)[0]! & 1) as 0 | 1\n+  const direction = (fresh(platform, 1)[0]! & 0) as 0 | 1\n   const knownPlaintext = fresh(platform, TARGET_BYTES)\n   const targetPlaintext = fresh(platform, TARGET_BYTES)\n   const inputs: CellularInputs = { key, count, bearer, direction, byteLength: TARGET_BYTES }\n",
-    "baseline": "7282d5fbf0e7b036fb523e7f4147f8f006b9c7400138864f125d79f34b00dca5",
-    "mutant": "449196635c6598fb4566f46886e11ea1ab64e599ca8760692a27ada4a9424dbf",
+    "baseline": "13967a8a890435a5c133c12cac6c38724c06f54878c1b90f6352c4d40e8ee8b0",
+    "mutant": "33f12b08c101605ae717b54f35cefd2daabdd255f7aab7a2c433116a15a29878",
     "owningTests": [
       "reproduces the independent snow fixture and recovers the exact target"
     ],
     "failedTests": [
-      "     × reproduces the independent snow fixture and recovers the exact target 107ms",
+      "     × reproduces the independent snow fixture and recovers the exact target 201ms",
       " FAIL  src/stream-challenge.test.ts > Air Stream reuse Challenge > reproduces the independent snow fixture and recovers the exact target"
     ],
     "assertionFailure": true,
@@ -274,13 +274,13 @@
   {
     "name": "record also carries the target plaintext",
     "sourceDiff": "diff --git a/src/stream-challenge.ts b/src/stream-challenge.ts\nindex 3e8c5b1..2e7d1f2 100644\n--- a/src/stream-challenge.ts\n+++ b/src/stream-challenge.ts\n@@ -108,7 +108,7 @@ export async function createStreamChallenge(\n         detail: won\n           ? 'The 32 returned bytes exactly match the hidden target encrypted under the reused cellular tuple.'\n           : 'The returned bytes do not match the hidden 32-byte target plaintext.',\n-        record: { family, captured: true },\n+        record: { family, captured: true, target: String(targetPlaintext) } as unknown as { family: FamilyId, captured: true },\n       }\n     },\n   })\n",
-    "baseline": "7282d5fbf0e7b036fb523e7f4147f8f006b9c7400138864f125d79f34b00dca5",
-    "mutant": "fb9c2ec26565c5b239c0661e493f1df68f97f2cb0cdfe93e7caa20a5c90c78ee",
+    "baseline": "13967a8a890435a5c133c12cac6c38724c06f54878c1b90f6352c4d40e8ee8b0",
+    "mutant": "08638ff4feaeba8dee963309f259790c6bd8aeab49aa4d43a0651e64c86f4c3c",
     "owningTests": [
       "reproduces the independent snow fixture and recovers the exact target"
     ],
     "failedTests": [
-      "     × reproduces the independent snow fixture and recovers the exact target 139ms",
+      "     × reproduces the independent snow fixture and recovers the exact target 198ms",
       " FAIL  src/stream-challenge.test.ts > Air Stream reuse Challenge > reproduces the independent snow fixture and recovers the exact target"
     ],
     "assertionFailure": true,

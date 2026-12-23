@@ -38,6 +38,7 @@ are already in scope, as on the page.
 
 - Call `oracle.capture(None)` once. A second call, or a call with another
   argument, ends the game as an error, even if your program catches the error.
+- Each game may take at most 4 seconds, as on the page.
 - Return exactly 32 bytes (`bytes` or `bytearray`). Text, a list or another
   length is an error.
 - You win when all 32 bytes equal the target plaintext. If you return an answer
@@ -51,14 +52,16 @@ A program that returns 32 random bytes wins with probability 2^-256.
 - `solutions/recover_reuse.py`: a worked solution. Try the exercise first.
 - `run_game.py`: plays fresh games and prints the result of each game (up to
   20 games) and the success rate with a 95% interval, for example
-  `python3 run_game.py solutions/recover_reuse.py --trials 20`.
+  `python3 run_game.py solutions/recover_reuse.py --trials 20`. As on the page,
+  an error ends the whole run and gives no success rate.
 - `oracle.py`: the game. `cellular.py`: the three keystream generators.
 - `fixtures/capture.json`: fixed values that the page and the kit both reproduce.
 - `tests/test_kit.py`: the kit's own tests: `python3 -m unittest discover -s tests -v`.
 
-Your program and the game run in the same Python process here, so the kit
-cannot stop a program that searches memory for the game. Measure your attack
-on the page.
+As on the page, your program runs in a separate Python process. It gets an
+`oracle` with the method `capture` and nothing else: the key and the target
+plaintext stay in the process of `run_game.py`. Your `print()` output appears
+in the terminal.
 
 This is a teaching game about reusing a keystream. It does not show that
 SNOW 3G, AES or ZUC is broken when every message gets its own key, COUNT,

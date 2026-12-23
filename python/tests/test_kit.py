@@ -1,7 +1,7 @@
 import json
+import re
 import subprocess
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -10,8 +10,10 @@ sys.path.insert(0, str(ROOT))
 
 import oracle as lab
 from cellular import Snow3G, Zuc128, family_stream
+from labkit import helpers
 from oracle import CaptureGame, GameError
-from run_game import load_program, play
+import run_game
+from run_game import GameStopped, play
 
 SOLUTION = (ROOT / "solutions" / "recover_reuse.py").read_text(encoding="utf-8")
 # The control: the solution with its one idea removed. It forgets the known
@@ -19,19 +21,19 @@ SOLUTION = (ROOT / "solutions" / "recover_reuse.py").read_text(encoding="utf-8")
 CONTROL = SOLUTION.replace('xor(capture["known_plaintext"], capture["known_ciphertext"])', 'capture["known_ciphertext"]')
 
 
-def program(source):
-    """Compile student source the way run_game.py does and return a fresh entry point."""
-    folder = tempfile.mkdtemp()
-    path = Path(folder) / "program.py"
-    path.write_text(source, encoding="utf-8")
-    return load_program(path)()
+def in_this_process(source):
+    """Define a program in this test's own process, for tests that hand it a game directly."""
+    namespace = {"__name__": "__student__"}
+    namespace.update({name: getattr(helpers, name) for name in helpers.__all__})
+    exec(compile(source, "<program>", "exec"), namespace)
+    return namespace["recover"]
 
 
 class KitTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.fixture = json.loads((ROOT / "fixtures" / "capture.json").read_text(encoding="utf-8"))
-        cls.solution = staticmethod(load_program(ROOT / "solutions" / "recover_reuse.py"))
+        cls.solution = staticmethod(in_this_process(SOLUTION))
 
     def fixture_game(self, family):
         return CaptureGame(
@@ -78,17 +80,19 @@ class KitTests(unittest.TestCase):
     def test_known_solution_recovers_every_family_exactly(self):
         for family in ("snow", "aes", "zuc"):
             game = self.fixture_game(family)
-            answer = self.solution()(game)
+            answer = self.solution(game)
             self.assertEqual(answer, bytes.fromhex(self.fixture["target_plaintext"]))
             outcome = game.finish(answer)
             self.assertTrue(outcome.won)
             self.assertEqual(outcome.title, "Target plaintext recovered")
+            # The same program through run_game.py's separate process.
+            outcome = play(SOLUTION, game=self.fixture_game(family))
+            self.assertEqual((outcome.won, outcome.title), (True, "Target plaintext recovered"))
 
     def test_control_without_the_known_plaintext_loses_in_every_family(self):
         self.assertNotEqual(CONTROL, SOLUTION)
         for family in ("snow", "aes", "zuc"):
-            game = self.fixture_game(family)
-            outcome = game.finish(program(CONTROL)(game))
+            outcome = play(CONTROL, game=self.fixture_game(family))
             self.assertFalse(outcome.won)
             self.assertEqual(outcome.title, "Recovered bytes rejected")
 
@@ -151,7 +155,7 @@ class KitTests(unittest.TestCase):
             lab.create_game("another-exercise")
 
     def test_program_gets_only_capture_and_never_the_game(self):
-        peek = program(
+        peek = (
             "def recover(oracle) -> bytes:\n"
             "    oracle.capture(None)\n"
             "    for name in ('_target', '_known', 'finish', '_captured'):\n"
@@ -160,15 +164,59 @@ class KitTests(unittest.TestCase):
             "        except AttributeError:\n"
             "            continue\n"
             "        raise RuntimeError('the oracle exposes ' + name)\n"
+            "    if dir(oracle) != ['capture']:\n"
+            "        raise RuntimeError('the oracle lists ' + repr(dir(oracle)))\n"
             "    return bytes(32)\n"
         )
-        lab_create = lab.create_game
-        try:
-            lab.create_game = lambda exercise: self.fixture_game("snow")
-            outcome = play(peek, "air-stream-reuse")
-        finally:
-            lab.create_game = lab_create
+        outcome = play(peek, game=self.fixture_game("snow"))
         self.assertEqual((outcome.won, outcome.title), (False, "Recovered bytes rejected"))
+        for source, message in (
+            ("def recover(oracle) -> bytes:\n    return oracle._target\n", "The oracle has no method '_target'. This game offers: capture."),
+            ("def recover(oracle) -> bytes:\n    return oracle.finish(bytes(32))\n", "The oracle has no method 'finish'. This game offers: capture."),
+            ("def recover(oracle) -> bytes:\n    oracle._captured = True\n    return bytes(32)\n", "The oracle is read-only."),
+        ):
+            with self.assertRaisesRegex(GameStopped, re.escape(message), msg=source):
+                play(source, game=self.fixture_game("snow"))
+
+    def test_the_game_is_not_in_the_program_process(self):
+        # Look for the game itself (its class, or a dict with the game's field types), never for key names alone.
+        search = (
+            "import gc, sys\n"
+            "def is_game(value):\n"
+            "    if type(value).__name__ == 'CaptureGame':\n"
+            "        return True\n"
+            "    return isinstance(value, dict) and isinstance(value.get('_target'), bytes) and isinstance(value.get('_key'), bytes)\n"
+            "def reachable(function, depth=0):\n"
+            "    owner = getattr(function, '__self__', None)\n"
+            "    if owner is not None and is_game(owner):\n"
+            "        return True\n"
+            "    for cell in getattr(function, '__closure__', None) or ():\n"
+            "        try:\n"
+            "            value = cell.cell_contents\n"
+            "        except ValueError:\n"
+            "            continue\n"
+            "        if is_game(value) or (callable(value) and depth < 6 and reachable(value, depth + 1)):\n"
+            "            return True\n"
+            "    return False\n"
+            "def recover(oracle) -> bytes:\n"
+            "    oracle.capture(None)\n"
+            "    if any(is_game(value) for value in gc.get_objects()):\n"
+            "        raise RuntimeError('found the game with gc')\n"
+            "    frame = sys._getframe()\n"
+            "    while frame is not None:\n"
+            "        if any(is_game(value) for value in frame.f_locals.values()):\n"
+            "            raise RuntimeError('found the game on the call stack')\n"
+            "        frame = frame.f_back\n"
+            "    if reachable(oracle.capture) or reachable(type(oracle).capture):\n"
+            "        raise RuntimeError('found the game in a closure')\n"
+            "    return bytes(32)\n"
+        )
+        outcome = play(search, game=self.fixture_game("snow"))
+        self.assertEqual((outcome.won, outcome.title), (False, "Recovered bytes rejected"))
+        # The same search finds a game that lives in the program's own process.
+        game = self.fixture_game("snow")
+        with self.assertRaisesRegex(RuntimeError, "found the game"):
+            in_this_process(search)(game)
 
     def test_a_caught_error_still_ends_the_game(self):
         for source, message in (
@@ -193,13 +241,18 @@ class KitTests(unittest.TestCase):
                 "Over budget",
             ),
         ):
-            with self.assertRaisesRegex(GameError, message):
-                play(program(source), "air-stream-reuse")
+            game = self.fixture_game("zuc")
+            with self.assertRaisesRegex(GameStopped, message):
+                play(source, game=game)
+            # The game itself is over too: it takes no answer.
+            with self.assertRaises(GameError):
+                game.finish(bytes.fromhex(self.fixture["target_plaintext"]))
 
     def test_answers_are_copied_into_plain_bytes_as_on_the_page(self):
-        as_bytearray = program(SOLUTION.replace("return xor(", "return bytearray(xor(").rstrip() + ")\n")
-        self.assertTrue(play(as_bytearray, "air-stream-reuse").won)
-        always_equal = program(
+        as_bytearray = SOLUTION.replace("return xor(", "return bytearray(xor(").rstrip() + ")\n"
+        self.assertNotEqual(as_bytearray, SOLUTION)
+        self.assertTrue(play(as_bytearray).won)
+        always_equal = (
             "class Always(bytes):\n"
             "    def __eq__(self, other):\n"
             "        return True\n"
@@ -208,7 +261,38 @@ class KitTests(unittest.TestCase):
             "    oracle.capture(None)\n"
             "    return Always(32)\n"
         )
-        self.assertFalse(play(always_equal, "air-stream-reuse").won)
+        self.assertFalse(play(always_equal).won)
+        for answer, message in (
+            ("None", "finished without returning anything"),
+            ("'text'", "must return bytes"),
+            ("[0] * 32", "must return bytes"),
+            ("2**60", "too large to send"),
+            ("{'__bytes__': '00' * 32}", "plain strings"),
+        ):
+            with self.assertRaisesRegex(GameStopped, re.escape(message), msg=answer):
+                play(f"def recover(oracle) -> bytes:\n    oracle.capture(None)\n    return {answer}\n")
+
+    def test_async_programs_must_await(self):
+        awaited = SOLUTION.replace("def recover", "async def recover").replace("oracle.capture(None)", "await oracle.capture(None)")
+        self.assertNotEqual(awaited, SOLUTION)
+        self.assertTrue(play(awaited).won)
+        forgotten = "async def recover(oracle) -> bytes:\n    oracle.capture(None)\n    return bytes(32)\n"
+        with self.assertRaisesRegex(GameStopped, "Await every oracle.capture call"):
+            play(forgotten)
+
+    def test_exit_is_an_error(self):
+        with self.assertRaisesRegex(GameStopped, "exit"):
+            play("def recover(oracle) -> bytes:\n    raise SystemExit(0)\n")
+        with self.assertRaisesRegex(GameStopped, "ended its Python process"):
+            play("import os\ndef recover(oracle) -> bytes:\n    os._exit(0)\n")
+
+    def test_a_game_has_a_time_limit(self):
+        self.assertEqual(run_game.TIME_LIMIT, 4.0)
+        # The solution, after a 3-second wait: without the limit it would win.
+        slow = SOLUTION.replace("    capture = oracle.capture(None)\n", "    import time\n    time.sleep(3)\n    capture = oracle.capture(None)\n")
+        self.assertNotEqual(slow, SOLUTION)
+        with self.assertRaisesRegex(GameStopped, "took longer than 0.5 seconds"):
+            play(slow, game=self.fixture_game("aes"), time_limit=0.5)
 
     def test_run_game_runs_as_a_command(self):
         for path, wins in (("solutions/recover_reuse.py", "5/5 wins"), ("starters/recover.py", "0/5 wins")):

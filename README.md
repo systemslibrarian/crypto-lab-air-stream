@@ -55,8 +55,9 @@ program that returns 32 random bytes wins with probability 2^-256.
 The downloadable `python/` kit plays the same game with the same rules and
 messages. It uses `cryptography` for AES and its own Python versions of SNOW 3G
 and ZUC, checked against published vectors and against a fixture that the page
-reproduces too. Its `run_game.py` gives a program only `capture`, never the
-game object.
+reproduces too. Its `run_game.py` runs a program in a separate Python process
+that reaches the game only through `capture`, with the page's 4-second limit
+per game.
 
 ## Primary Sources
 
@@ -102,7 +103,7 @@ package currently declares a TypeScript 5 JavaScript-API peer, so that API stays
 installed side-by-side; `npm run check:typescript` guards both identities and
 strict native-compiler rejection controls without bypassing peer validation.
 
-Thirty-one Vitest cases plus three native-compiler controls cover the published KATs, family mechanisms, recovery contract, shared fixture, controls, fresh randomness and reading data. Eleven native-Python cases independently reproduce every browser fixture, run the known solution and the control, pin the SNOW/ZUC primitive vectors, check fresh secrets in every game, check that a program gets only `capture`, and exercise fail-closed validation. ZUC is additionally cross-checked against `@li0ard/zuc`, AES-CTR against an independent WebCrypto path, and the browser claims suite re-derives AES with Node/OpenSSL. The production Playwright gate runs 54 checks across desktop, mobile and two full accessibility traversals, including the Challenge lifecycle, named runtime errors, sharing, base-path assets and visible Further reading.
+Thirty-one Vitest cases plus three native-compiler controls cover the published KATs, family mechanisms, recovery contract, shared fixture, controls, fresh randomness and reading data. Fifteen native-Python cases independently reproduce every browser fixture, run the known solution and the control, pin the SNOW/ZUC primitive vectors, check fresh secrets in every game, check that a program gets only `capture` and that its separate process holds no game object (searched with `gc`, the call stack and closures), and exercise fail-closed validation, async programs, `exit()` and the 4-second limit. ZUC is additionally cross-checked against `@li0ard/zuc`, AES-CTR against an independent WebCrypto path, and the browser claims suite re-derives AES with Node/OpenSSL. The production Playwright gate runs 54 checks across desktop, mobile and two full accessibility traversals, including the Challenge lifecycle, named runtime errors, sharing, base-path assets and visible Further reading.
 
 Eighteen source-condition mutations cover every Challenge win boundary, the fresh randomness and what the capture and the game record reveal. Each must build to a different production artifact, fail its named owning assertion with retries disabled, restore the exact baseline hash, and pass after restoration. `mutation-evidence.json` records the executed diffs and hashes; [AUDIT_VERIFICATION.md](AUDIT_VERIFICATION.md) records the gate summary.
 

@@ -2,16 +2,16 @@
 
 ## Python Challenge review fixes — 2026-12-23
 
-An independent review found that the take-home kit handed the student program the whole game object, so a program could call `capture(None)` and return `oracle._target` and win without the reuse idea. The kit now uses the shared runner (the program gets only `capture`, values are copied as on the page, and a caught error still ends the game) and decides every tested answer as the page does. The page itself was not affected: eighteen cheating programs (constant answers, returning given fields, guessing, a caught second or malformed call, private attributes, replacing `finish`, memory and closure searches, `import js`, a `bytes` subclass with its own `==`, a list and an oversized answer) won no game there. In the kit, a program that searches the Python process's memory for the game can still find it, because the kit runs the program and the game in one process; the kit README says so.
+An independent review found that the take-home kit handed the student program the whole game object, so a program could call `capture(None)` and return `oracle._target` and win without the reuse idea. The kit now uses the shared runner (the program gets only `capture`, values are copied as on the page, and a caught error still ends the game) and decides every tested answer as the page does. The page itself was not affected: eighteen cheating programs (constant answers, returning given fields, guessing, a caught second or malformed call, private attributes, replacing `finish`, memory and closure searches, `import js`, a `bytes` subclass with its own `==`, a list and an oversized answer) won no game there. A verification pass then found that the shared runner still ran the program in the kit's own process: a program that walked the closure of `oracle.capture` reached the game and won 10 of 10 kit games, and a walk up the call stack won 5 of 5. `run_game.py` now runs the program in a separate Python process that reaches the game only through JSON lines for `capture`, with the page's 4-second limit; those programs and a `gc` search win no kit game, and a kit test searches the program's process for the game.
 
 | Gate | Passed / total | Skipped |
 | --- | --- | --- |
 | Vitest | 31 / 31 | 0 |
 | Native TypeScript controls | 3 / 3 | 0 |
-| Native Python kit | 11 / 11 | 0 |
+| Native Python kit | 15 / 15 | 0 |
 | Mutations | **18 of 18 killed** | 0 cases omitted |
 
-The eight new mutations cover the default crypto randomness, the target ciphertext in the capture, a target plaintext added to the capture or to the game record, a capture that is never recorded or never required, and the bearer and direction draws. The complete run used baseline artifact SHA-256 `7282d5fbf0e7b036fb523e7f4147f8f006b9c7400138864f125d79f34b00dca5`; `mutation-evidence.json` holds its record. The downloadable kit is now 44,610 bytes.
+The eight new mutations cover the default crypto randomness, the target ciphertext in the capture, a target plaintext added to the capture or to the game record, a capture that is never recorded or never required, and the bearer and direction draws. The complete run, repeated after the kit runner change, used baseline artifact SHA-256 `13967a8a890435a5c133c12cac6c38724c06f54878c1b90f6352c4d40e8ee8b0`; `mutation-evidence.json` holds its record. The downloadable kit is now 58,044 bytes.
 
 ## Python Challenge and Further reading rollout — 2026-12-13
 
