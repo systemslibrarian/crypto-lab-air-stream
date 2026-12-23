@@ -27,13 +27,11 @@ import {
 import type { AesEea2Trace } from './aes/eea2'
 import type { SnowRoundTrace } from './snow/snow3g'
 import type { ZucRoundTrace } from './zuc/zuc'
-import { readingSectionMarkup } from './reading'
 
 const app = document.querySelector<HTMLDivElement>('#app')
 if (!app) throw new Error('Missing #app mount point.')
 
 app.innerHTML = `
-  <div class="lab-shell">
     <header class="cl-hero" role="group">
       <div class="cl-hero-main">
         <div class="signal-mark" aria-hidden="true">
@@ -50,11 +48,13 @@ app.innerHTML = `
     </header>
     <p class="challenge-callout"><a href="#challenge">🎯 Challenge — write your own attack in Python and measure it →</a></p>
 
-    <nav class="pane-nav" aria-label="Air Stream panes">
-      <a href="#families"><span>01</span>The three families</a>
-      <a href="#mechanism"><span>02</span>The mechanism</a>
-      <a href="#evolution"><span>03</span>Reuse + evolution</a>
-      <a href="#challenge"><span>04</span>Challenge</a>
+    <nav class="exhibit-strip" aria-label="Exhibits">
+      <ol role="list">
+        <li><a class="exhibit-strip-item" href="#families"><span class="exhibit-strip-num" aria-hidden="true">01</span> The three families</a></li>
+        <li><a class="exhibit-strip-item" href="#mechanism"><span class="exhibit-strip-num" aria-hidden="true">02</span> The mechanism</a></li>
+        <li><a class="exhibit-strip-item" href="#evolution"><span class="exhibit-strip-num" aria-hidden="true">03</span> Reuse + evolution</a></li>
+        <li><a class="exhibit-strip-item" href="#challenge"><span class="exhibit-strip-num" aria-hidden="true">04</span> Challenge</a></li>
+      </ol>
     </nav>
 
     <main>
@@ -217,14 +217,6 @@ app.innerHTML = `
         <p role="status">Loading Challenge…</p>
       </section>
     </main>
-
-    <section id="lecture-reading" class="lecture-reading" aria-labelledby="lecture-reading-title"></section>
-
-    <footer class="scripture-footer">
-      <p class="footer-links">Sources: <a href="https://www.gsma.com/security/security-algorithms/" target="_blank" rel="noopener">GSMA Security Algorithms</a> · <a href="https://www.etsi.org/deliver/etsi_ts/133400_133499/133401/" target="_blank" rel="noopener">3GPP TS 33.401</a> · <a href="https://github.com/li0ard/zuc" target="_blank" rel="noopener">@li0ard/zuc cross-check</a></p>
-      <p>So whether you eat or drink or whatever you do, do it all for the glory of God. — 1 Corinthians 10:31</p>
-    </footer>
-  </div>
 `
 
 const challengeNode = document.getElementById('challenge')
@@ -264,9 +256,29 @@ function activateChallengeHash(): void {
 activateChallengeHash()
 window.addEventListener('hashchange', activateChallengeHash)
 
-const reading = document.getElementById('lecture-reading')
-if (!reading) throw new Error('Further reading host is missing.')
-reading.innerHTML = readingSectionMarkup()
+// The exhibit strip underlines the exhibit being read: the last one whose top has passed just under
+// the sticky top bar (each target's scroll-margin-top is 5.5rem, 88px).
+function trackExhibitStrip(): void {
+  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('.exhibit-strip-item'))
+  const targets = links.map((link) => document.getElementById(link.hash.slice(1)))
+  let frame = 0
+  const update = (): void => {
+    frame = 0
+    let current = -1
+    targets.forEach((target, index) => {
+      if (target && target.getBoundingClientRect().top <= 96) current = index
+    })
+    links.forEach((link, index) => {
+      if (index === current) link.setAttribute('aria-current', 'true')
+      else link.removeAttribute('aria-current')
+    })
+  }
+  window.addEventListener('scroll', () => {
+    if (!frame) frame = requestAnimationFrame(update)
+  }, { passive: true })
+  update()
+}
+trackExhibitStrip()
 
 const iconSet = {
   AlertTriangle,

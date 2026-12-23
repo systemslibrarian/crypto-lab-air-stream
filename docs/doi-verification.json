@@ -1,0 +1,63 @@
+{
+  "checkedUtc": "2026-12-13",
+  "scope": "One record for every DOI in src/reading.json, written from facts already in this repository: the citations, catalog ids and check date that src/reading.ts held, with its note that the DOI metadata was verified with Crossref on 13 December 2026. No new metadata lookup was made when this file was written. The one entry without a DOI (IACR ePrint 2021/1439, catalog EP2021-1439) links to its ePrint page. No change to cryptographic code, attack exercises or research claims.",
+  "records": [
+    {
+      "doi": "10.1007/978-3-319-01854-6_51",
+      "title": "Analysis and Implementation of the SNOW 3G Generator Used in 4G/LTE Systems",
+      "authors": [
+        "J. Molina-Gil",
+        "P. Caballero-Gil",
+        "C. Caballero-Gil",
+        "Amparo Fúster-Sabater"
+      ],
+      "year": 2014,
+      "venue": "Advances in Intelligent Systems and Computing",
+      "pages": "499-508",
+      "catalogId": "ARX-2208.06593v1",
+      "citation": "J. Molina-Gil, P. Caballero-Gil, C. Caballero-Gil and Amparo Fúster-Sabater, “Analysis and Implementation of the SNOW 3G Generator Used in 4G/LTE Systems,” Advances in Intelligent Systems and Computing, 2014, pp. 499–508.",
+      "checkedUtc": "2026-12-13"
+    },
+    {
+      "doi": "10.6028/NIST.SP.800-38A",
+      "title": "Recommendation for Block Cipher Modes of Operation: Methods and Techniques",
+      "authors": [
+        "M J Dworkin"
+      ],
+      "year": 2001,
+      "venue": "NIST Special Publication 800-38A",
+      "catalogId": "CL11473",
+      "citation": "M J Dworkin, “Recommendation for Block Cipher Modes of Operation: Methods and Techniques,” NIST Special Publication 800-38A, 2001.",
+      "checkedUtc": "2026-12-13"
+    },
+    {
+      "doi": "10.1007/978-3-642-34704-7_20",
+      "title": "The Stream Cipher Core of the 3GPP Encryption Standard 128-EEA3: Timing Attacks and Countermeasures",
+      "authors": [
+        "Gautham Sekar"
+      ],
+      "year": 2012,
+      "venue": "Lecture Notes in Computer Science",
+      "pages": "269-288",
+      "catalogId": "EP2012-0425",
+      "citation": "Gautham Sekar, “The Stream Cipher Core of the 3GPP Encryption Standard 128-EEA3: Timing Attacks and Countermeasures,” Lecture Notes in Computer Science, 2012, pp. 269–288.",
+      "checkedUtc": "2026-12-13"
+    },
+    {
+      "doi": "10.46586/tosc.v2019.i3.1-42",
+      "title": "A new SNOW stream cipher called SNOW-V",
+      "authors": [
+        "Patrik Ekdahl",
+        "Thomas Johansson",
+        "Alexander Maximov",
+        "Jing Yang"
+      ],
+      "year": 2019,
+      "venue": "IACR Transactions on Symmetric Cryptology",
+      "pages": "1-42",
+      "catalogId": "CL2081",
+      "citation": "Patrik Ekdahl, Thomas Johansson, Alexander Maximov and Jing Yang, “A new SNOW stream cipher called SNOW-V,” IACR Transactions on Symmetric Cryptology, 2019, pp. 1–42.",
+      "checkedUtc": "2026-12-13"
+    }
+  ]
+}

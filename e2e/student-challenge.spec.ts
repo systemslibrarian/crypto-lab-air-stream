@@ -29,7 +29,9 @@ test.describe('Python Challenge', () => {
     page.on('request', (request) => { if (request.url().includes('/pyodide/')) pythonRequests.push(request.url()) })
     await page.goto('.')
     await expect(page.locator('.cl-hero + .challenge-callout a')).toHaveText('🎯 Challenge — write your own attack in Python and measure it →')
-    await expect(page.locator('.pane-nav a').last()).toHaveText(/Challenge/)
+    await expect(page.locator('.exhibit-strip a').last()).toHaveText(/Challenge/)
+    // The strip numbers are aria-hidden: each link is named by its title alone.
+    await expect(page.locator('.exhibit-strip a').last()).toHaveAccessibleName('Challenge')
     await expect(page.locator('main > section').last()).toHaveId('challenge')
     await expect(page.locator('#constant-time-boundary')).toContainText('not been audited or claimed constant-time')
     expect(pythonRequests).toEqual([])

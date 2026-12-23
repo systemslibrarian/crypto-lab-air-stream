@@ -59,14 +59,6 @@ reproduces too. Its `run_game.py` runs a program in a separate Python process
 that reaches the game only through `capture`, with the page's 4-second limit
 per game.
 
-## Primary Sources
-
-- **Panes 1–2 and Challenge:** J. Molina-Gil, P. Caballero-Gil, C. Caballero-Gil and Amparo Fúster-Sabater, “Analysis and Implementation of the SNOW 3G Generator Used in 4G/LTE Systems,” *Advances in Intelligent Systems and Computing*, 2014, pp. 499–508 — [doi:10.1007/978-3-319-01854-6_51](https://doi.org/10.1007/978-3-319-01854-6_51).
-- **Pane 1 and Challenge:** M J Dworkin, “Recommendation for Block Cipher Modes of Operation: Methods and Techniques,” NIST Special Publication 800-38A, 2001 — [doi:10.6028/NIST.SP.800-38A](https://doi.org/10.6028/NIST.SP.800-38A).
-- **Panes 1–2 implementation boundary:** Gautham Sekar, “The Stream Cipher Core of the 3GPP Encryption Standard 128-EEA3: Timing Attacks and Countermeasures,” *Lecture Notes in Computer Science*, 2012, pp. 269–288 — [doi:10.1007/978-3-642-34704-7_20](https://doi.org/10.1007/978-3-642-34704-7_20).
-- **Pane 3 successor boundary:** Patrik Ekdahl, Thomas Johansson, Alexander Maximov and Jing Yang, “A new SNOW stream cipher called SNOW-V,” *IACR Transactions on Symmetric Cryptology*, 2019, pp. 1–42 — [doi:10.46586/tosc.v2019.i3.1-42](https://doi.org/10.46586/tosc.v2019.i3.1-42).
-- **Pane 3 successor boundary:** ZUC Design Team, “An Addendum to the ZUC-256 Stream Cipher,” IACR Cryptology ePrint Archive, Report 2021/1439, 2021 — [official source (no DOI)](https://eprint.iacr.org/2021/1439).
-
 ## How to Run Locally
 
 ```bash
@@ -75,14 +67,6 @@ npm run dev
 ```
 
 Vite prints the local development URL. All cryptographic operations remain client-side and no key material is persisted.
-
-## Related Demos
-
-- [AES Modes](https://systemslibrarian.github.io/crypto-lab-aes-modes/)
-- [ChaCha20 Stream](https://systemslibrarian.github.io/crypto-lab-chacha20-stream/)
-- [Nonce Guard](https://systemslibrarian.github.io/crypto-lab-nonce-guard/)
-- [TLS Handshake](https://systemslibrarian.github.io/crypto-lab-tls-handshake/)
-- [PQ TLS Handshake](https://systemslibrarian.github.io/crypto-lab-pq-tls-handshake/)
 
 ## Build & Verify
 
@@ -110,6 +94,32 @@ Eighteen source-condition mutations cover every Challenge win boundary, the fres
 ## Performance
 
 The teaching UI deliberately caps requests at 256 bytes so state inspection stays immediate and readable. No throughput claim or benchmark is made.
+
+## Further Reading
+
+<!-- BEGIN GENERATED FURTHER READING -->
+
+The research papers and specifications behind this lab: where each construction comes from, the attacks and analyses that test it, and the standards it follows. Each note says what that source adds to this lab.
+
+- **SNOW 3G generator and its implementation.** J. Molina-Gil, P. Caballero-Gil, C. Caballero-Gil and Amparo Fúster-Sabater, “Analysis and Implementation of the SNOW 3G Generator Used in 4G/LTE Systems,” Advances in Intelligent Systems and Computing, 2014, pp. 499–508. [doi:10.1007/978-3-319-01854-6_51](https://doi.org/10.1007/978-3-319-01854-6_51). Pane 1 — the three families: Sections 2–3 give the 16-stage LFSR, three-register FSM and implementation structure shown in the SNOW 3G family card. Pane 2 — the mechanism: The generator description identifies the exact LFSR/FSM state and word operation exposed by the live clock. Challenge: Describes the SNOW 3G generator, one of the three keystream generators that this game uses.
+- **Counter mode specification.** M J Dworkin, “Recommendation for Block Cipher Modes of Operation: Methods and Techniques,” NIST Special Publication 800-38A, 2001. [doi:10.6028/NIST.SP.800-38A](https://doi.org/10.6028/NIST.SP.800-38A). Pane 1 — the three families: The counter-mode section and Appendix B define counter-block encryption and the uniqueness condition illustrated by the AES-EEA2 path. Challenge: Appendix B explains why a counter must never be reused under one key: a reused counter repeats the keystream, as in this game.
+- **Timing attacks on the ZUC cipher core.** Gautham Sekar, “The Stream Cipher Core of the 3GPP Encryption Standard 128-EEA3: Timing Attacks and Countermeasures,” Lecture Notes in Computer Science, 2012, pp. 269–288. [doi:10.1007/978-3-642-34704-7_20](https://doi.org/10.1007/978-3-642-34704-7_20). Pane 1 — the three families: The paper analyzes the ZUC core and explains why table-indexed code needs a side-channel review beyond known-answer agreement. Pane 2 — the mechanism: The implementation analysis supplies the timing boundary attached to the hand-written ZUC mechanism.
+- **SNOW-V design.** Patrik Ekdahl, Thomas Johansson, Alexander Maximov and Jing Yang, “A new SNOW stream cipher called SNOW-V,” IACR Transactions on Symmetric Cryptology, 2019, pp. 1–42. [doi:10.46586/tosc.v2019.i3.1-42](https://doi.org/10.46586/tosc.v2019.i3.1-42). Pane 3 — reuse and evolution: The design paper defines SNOW-V and its implementation goals; this lab cites it only in the fenced, non-executable successor panel.
+- **ZUC-256 addendum.** ZUC Design Team, “An Addendum to the ZUC-256 Stream Cipher,” IACR Cryptology ePrint Archive, Report 2021/1439, 2021. [Official source (no DOI)](https://eprint.iacr.org/2021/1439). Pane 3 — reuse and evolution: Sections 2–3 specify the revised ZUC-256 initialization and its analysis; the lab does not claim to execute or conformance-test it.
+
+<!-- END GENERATED FURTHER READING -->
+
+## Related Demos
+
+<!-- BEGIN GENERATED RELATED DEMOS -->
+
+- [AES Modes](https://systemslibrarian.github.io/crypto-lab-aes-modes/)
+- [ChaCha20 Stream](https://systemslibrarian.github.io/crypto-lab-chacha20-stream/)
+- [Nonce Guard](https://systemslibrarian.github.io/crypto-lab-nonce-guard/)
+- [TLS Handshake](https://systemslibrarian.github.io/crypto-lab-tls-handshake/)
+- [PQ TLS Handshake](https://systemslibrarian.github.io/crypto-lab-pq-tls-handshake/)
+
+<!-- END GENERATED RELATED DEMOS -->
 
 ---
 
