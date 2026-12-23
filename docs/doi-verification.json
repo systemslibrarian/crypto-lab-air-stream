@@ -1,6 +1,6 @@
 {
   "checkedUtc": "2026-12-13",
-  "scope": "One record for every DOI in src/reading.json, written from facts already in this repository: the citations, catalog ids and check date that src/reading.ts held, with its note that the DOI metadata was verified with Crossref on 13 December 2026. No new metadata lookup was made when this file was written. The one entry without a DOI (IACR ePrint 2021/1439, catalog EP2021-1439) links to its ePrint page. No change to cryptographic code, attack exercises or research claims.",
+  "scope": "One record for every DOI in src/reading.json, written from facts already in this repository: the citations, catalog ids and check date that src/reading.ts held, with its note that the DOI metadata was verified with Crossref on 13 December 2026. No new metadata lookup was made when this file was written. The one entry without a DOI (IACR ePrint 2021/1439, catalog EP2021-1439) links to its ePrint page. No change to cryptographic code, attack exercises or research claims. The records dated 2026-12-23 were added later from the OpenAlex record named in each metadataSource, which was fetched and checked against the Master Catalog on that date.",
   "records": [
     {
       "doi": "10.1007/978-3-319-01854-6_51",
@@ -58,6 +58,60 @@
       "catalogId": "CL2081",
       "citation": "Patrik Ekdahl, Thomas Johansson, Alexander Maximov and Jing Yang, “A new SNOW stream cipher called SNOW-V,” IACR Transactions on Symmetric Cryptology, 2019, pp. 1–42.",
       "checkedUtc": "2026-12-13"
+    },
+    {
+      "doi": "10.1007/978-3-642-17650-0_13",
+      "title": "Consecutive S-box Lookups: A Timing Attack on SNOW 3G",
+      "authors": [
+        "Billy Bob Brumley",
+        "Risto M. Hakala",
+        "Kaisa Nyberg",
+        "Sampo Sovio"
+      ],
+      "year": 2010,
+      "venue": "Lecture Notes in Computer Science (ICICS 2010)",
+      "publisher": "Springer Science+Business Media",
+      "pages": "171-185",
+      "catalogId": "CL19860",
+      "citation": "Billy Bob Brumley, Risto M. Hakala, Kaisa Nyberg and Sampo Sovio, “Consecutive S-box Lookups: A Timing Attack on SNOW 3G,” Lecture Notes in Computer Science (ICICS 2010), 2010, pp. 171–185.",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1007/978-3-642-17650-0_13",
+      "checkedUtc": "2026-12-23"
+    },
+    {
+      "doi": "10.1109/SP.2019.00006",
+      "title": "Breaking LTE on Layer Two",
+      "authors": [
+        "David Rupprecht",
+        "Katharina Siobhan Kohls",
+        "Thorsten Holz",
+        "Christina Pöpper"
+      ],
+      "year": 2019,
+      "venue": "2019 IEEE Symposium on Security and Privacy (SP)",
+      "publisher": "IEEE Computer Society",
+      "pages": "1121-1136",
+      "catalogId": "CL24576",
+      "citation": "David Rupprecht, Katharina Kohls, Thorsten Holz and Christina Pöpper, “Breaking LTE on Layer Two,” 2019 IEEE Symposium on Security and Privacy (SP), 2019, pp. 1121–1136.",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1109/SP.2019.00006",
+      "checkedUtc": "2026-12-23"
+    },
+    {
+      "doi": "10.1145/1180405.1180435",
+      "title": "A natural language approach to automated cryptanalysis of two-time pads",
+      "authors": [
+        "Joshua Mason",
+        "Kathryn Watkins",
+        "Jason M. Eisner",
+        "Adam Stubblefield"
+      ],
+      "year": 2006,
+      "venue": "Proceedings of the 13th ACM Conference on Computer and Communications Security",
+      "publisher": "Association for Computing Machinery",
+      "pages": "235-244",
+      "catalogId": "TP067",
+      "citation": "Joshua Mason, Kathryn Watkins, Jason Eisner and Adam Stubblefield, “A Natural Language Approach to Automated Cryptanalysis of Two-time Pads,” Proceedings of the 13th ACM Conference on Computer and Communications Security (CCS), 2006, pp. 235–244.",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1145/1180405.1180435",
+      "checkedUtc": "2026-12-23"
     }
   ]
 }

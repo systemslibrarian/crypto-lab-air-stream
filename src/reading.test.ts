@@ -4,11 +4,17 @@ import { CARD_NOTES, READING_LIST } from './reading'
 
 const expected = [
   ['ARX-2208.06593v1', '10.1007/978-3-319-01854-6_51'],
+  ['CL19860', '10.1007/978-3-642-17650-0_13'],
   ['CL11473', '10.6028/NIST.SP.800-38A'],
+  ['CL24576', '10.1109/SP.2019.00006'],
   ['EP2012-0425', '10.1007/978-3-642-34704-7_20'],
+  ['TP067', '10.1145/1180405.1180435'],
   ['CL2081', '10.46586/tosc.v2019.i3.1-42'],
   ['EP2021-1439', 'https://eprint.iacr.org/2021/1439'],
 ] as const
+
+/** The check date of each entry, in the same order: 2026-12-13 for the five original sources, 2026-12-23 for the three papers added later. */
+const checkedDates = ['2026-12-13', '2026-12-23', '2026-12-13', '2026-12-23', '2026-12-13', '2026-12-23', '2026-12-13', '2026-12-13']
 
 /** How a note in src/reading.json names an exhibit, and that exhibit's id on the page. */
 const exhibitIds: Readonly<Record<string, string>> = {
@@ -25,10 +31,10 @@ const generatedSection = page.slice(
 )
 
 describe('Further reading data', () => {
-  it('pins the five reviewed sources and their verified identifiers in order', () => {
+  it('pins the eight reviewed sources and their verified identifiers in order', () => {
     expect(READING_LIST).toHaveLength(expected.length)
     expect(READING_LIST.map((record) => [record.catalogId, record.doi ?? record.officialSource])).toEqual(expected)
-    expect(READING_LIST.every((record) => record.checkedUtc === '2026-12-13')).toBe(true)
+    expect(READING_LIST.map((record) => record.checkedUtc)).toEqual(checkedDates)
   })
 
   it('names only existing exhibits and keeps DOI fractions out of card-note prose', () => {

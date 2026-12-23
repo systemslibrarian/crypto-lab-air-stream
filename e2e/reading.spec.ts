@@ -2,8 +2,11 @@ import { expect, test } from '@playwright/test'
 
 const links = [
   ['doi:10.1007/978-3-319-01854-6_51', 'https://doi.org/10.1007/978-3-319-01854-6_51'],
+  ['doi:10.1007/978-3-642-17650-0_13', 'https://doi.org/10.1007/978-3-642-17650-0_13'],
   ['doi:10.6028/NIST.SP.800-38A', 'https://doi.org/10.6028/NIST.SP.800-38A'],
+  ['doi:10.1109/SP.2019.00006', 'https://doi.org/10.1109/SP.2019.00006'],
   ['doi:10.1007/978-3-642-34704-7_20', 'https://doi.org/10.1007/978-3-642-34704-7_20'],
+  ['doi:10.1145/1180405.1180435', 'https://doi.org/10.1145/1180405.1180435'],
   ['doi:10.46586/tosc.v2019.i3.1-42', 'https://doi.org/10.46586/tosc.v2019.i3.1-42'],
   ['Official source (no DOI)', 'https://eprint.iacr.org/2021/1439'],
 ] as const
