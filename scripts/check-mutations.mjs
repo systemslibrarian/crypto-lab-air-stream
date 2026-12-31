@@ -191,7 +191,7 @@ for (const testCase of cases) {
     mutant = artifactHash()
     if (mutant === baseline) throw new Error(`${testCase.name}: production artifact did not change`)
     const result = run(testCase.command)
-    const output = result.stdout + result.stderr
+    const output = (result.stdout + result.stderr).replace(/\x1b\[[0-9;]*m/g, '')
     writeFileSync(`mutation-logs/${testCase.name.replaceAll(' ', '-')}.log`, output)
     if (result.status === 0 || !/expect\(|AssertionError|Error: expect/.test(output)) {
       throw new Error(`${testCase.name}: no assertion kill\n${output}`)
