@@ -13,6 +13,7 @@ import {
 } from 'lucide'
 import './style.css'
 import { bytesToHex, hexToBytes } from './core/bytes'
+import { MAX_DEMO_KEYSTREAM_BYTES } from './core/cellular'
 import {
   DEFAULT_INPUTS,
   runFamilies,
@@ -140,7 +141,7 @@ app.innerHTML = `
           <p>A stream cipher encrypts by XORing plaintext with a keystream. Reusing the complete tuple repeats that keystream, so XORing two ciphertexts removes the cipher entirely. Pick any family and perform the recovery against its real generator.</p>
         </div>
         <div class="attack-layout">
-          <form class="attack-controls" id="attack-form">
+          <form class="attack-controls" id="attack-form" novalidate>
             <fieldset>
               <legend>Keystream family</legend>
               <div class="mechanism-toolbar attack-family" role="group" aria-label="Choose attack family">
@@ -151,12 +152,13 @@ app.innerHTML = `
             </fieldset>
             <label>
               <span>Known message A</span>
-              <input id="message-a" type="text" value="MEET AT THE EAST GATE" maxlength="96" />
+              <input id="message-a" type="text" value="MEET AT THE EAST GATE" maxlength="96" aria-describedby="message-bytes" />
             </label>
             <label>
               <span>Secret message B</span>
-              <input id="message-b" type="text" value="DELAY LAUNCH BY 2 HRS" maxlength="96" />
+              <input id="message-b" type="text" value="DELAY LAUNCH BY 2 HRS" maxlength="96" aria-describedby="message-bytes" />
             </label>
+            <small id="message-bytes">Each message is sent as UTF-8, up to ${MAX_DEMO_KEYSTREAM_BYTES} bytes; letters outside ASCII take 2 to 4 bytes each.</small>
             <button class="danger-button" type="submit">
               <i data-lucide="radio-tower" aria-hidden="true"></i><span>Reuse tuple</span>
             </button>
@@ -514,10 +516,30 @@ function clearExampleEvidence(): void {
   elementById('recovered-text').textContent = 'No result for the current inputs.'
 }
 
+// The fields cap characters, but the generator caps bytes: check the UTF-8 length here.
+function messageByteProblem(): string | undefined {
+  const utf8 = new TextEncoder()
+  let problem: string | undefined
+  for (const [id, name] of [['message-a', 'Message A'], ['message-b', 'Message B']] as const) {
+    const input = elementById<HTMLInputElement>(id)
+    const bytes = utf8.encode(input.value).length
+    const message = bytes > MAX_DEMO_KEYSTREAM_BYTES ? `${name} is ${bytes} UTF-8 bytes; each message may be at most ${MAX_DEMO_KEYSTREAM_BYTES}.` : ''
+    input.setCustomValidity(message)
+    input.setAttribute('aria-invalid', String(message !== ''))
+    problem ??= message || undefined
+  }
+  return problem
+}
+
 async function refreshAttack(): Promise<void> {
   clearExampleEvidence()
   const sequence = exampleSequence
   if (!currentRun?.ok || pendingInputs) return
+  const tooLong = messageByteProblem()
+  if (tooLong) {
+    elementById<HTMLSpanElement>('recovered-text').textContent = tooLong
+    return
+  }
   const messageA = elementById<HTMLInputElement>('message-a').value
   const messageB = elementById<HTMLInputElement>('message-b').value
   const result = await runTwoTimePad(attackFamily, currentInputs, messageA, messageB)
@@ -610,7 +632,12 @@ document.querySelectorAll<HTMLButtonElement>('[data-attack-family]').forEach((bu
   })
 })
 
-for (const id of ['message-a', 'message-b']) elementById(id).addEventListener('input', clearExampleEvidence)
+for (const id of ['message-a', 'message-b']) {
+  elementById(id).addEventListener('input', () => {
+    clearExampleEvidence()
+    messageByteProblem()
+  })
+}
 
 elementById<HTMLFormElement>('attack-form').addEventListener('submit', (event) => {
   event.preventDefault()

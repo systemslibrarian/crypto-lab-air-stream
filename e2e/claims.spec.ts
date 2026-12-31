@@ -99,6 +99,21 @@ test('editing either example message withdraws all previous evidence', async ({ 
   }
 })
 
+test('the example messages are limited in UTF-8 bytes, not characters', async ({ page }) => {
+  await expect(page.locator('#message-bytes')).toContainText('up to 256 bytes')
+  // 85 three-byte characters are 255 bytes: within the cap, so the attack runs.
+  await page.locator('#message-a').fill('€'.repeat(85))
+  await page.locator('#attack-form button[type="submit"]').click()
+  await expect(page.locator('#example-verdict-label')).not.toHaveText('AWAITING RESULT')
+  await expect(page.locator('#message-a')).toHaveAttribute('aria-invalid', 'false')
+  // 90 of them fit the 96-character field but are 270 bytes: refused before running, with the reason.
+  await page.locator('#message-a').fill('€'.repeat(90))
+  await expect(page.locator('#message-a')).toHaveAttribute('aria-invalid', 'true')
+  await page.locator('#attack-form button[type="submit"]').click()
+  await expect(page.locator('#recovered-text')).toHaveText('Message A is 270 UTF-8 bytes; each message may be at most 256.')
+  await expect(page.locator('#cipher-a')).toHaveText('—')
+})
+
 test('AES output equals independently encrypted counter blocks', async ({ page }) => {
   const expected = aesCtrReference(fromHex('d3c5d592327fb11c4035c6680af8c6d1'), 32)
   expect(await stream(page, 'aes')).toBe(toHex(expected))
